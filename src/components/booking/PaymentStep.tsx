@@ -19,6 +19,7 @@ export function PaymentStep({
   userEmail,
   onSignOut,
   error,
+  requestOnly = false,
 }: {
   values: BookingFormValues;
   service: Service;
@@ -27,6 +28,8 @@ export function PaymentStep({
   userEmail: string;
   onSignOut: () => void;
   error: string | null;
+  /** Payments off: review + "Request booking" instead of pay. */
+  requestOnly?: boolean;
 }) {
   const ages = values.children
     .map((c) => CHILD_AGE_GROUPS.find((g) => g.id === c.ageGroup)?.label)
@@ -38,13 +41,15 @@ export function PaymentStep({
   return (
     <div className="space-y-6 px-6 pb-8 pt-4">
       <div>
-        <h3 className="font-display text-2xl text-plum">Review & pay</h3>
-        <p className="mt-1 text-sm text-muted">
-          Signed in as {userEmail} ·{" "}
-          <button type="button" onClick={onSignOut} className="font-semibold text-plum underline decoration-rose underline-offset-4 hover:decoration-plum">
-            Not you?
-          </button>
-        </p>
+        <h3 className="font-display text-2xl text-plum">{requestOnly ? "Review your request" : "Review & pay"}</h3>
+        {!requestOnly && (
+          <p className="mt-1 text-sm text-muted">
+            Signed in as {userEmail} ·{" "}
+            <button type="button" onClick={onSignOut} className="font-semibold text-plum underline decoration-rose underline-offset-4 hover:decoration-plum">
+              Not you?
+            </button>
+          </p>
+        )}
       </div>
 
       <dl className="divide-y divide-line rounded-[20px] border border-line bg-paper text-sm">
@@ -68,8 +73,9 @@ export function PaymentStep({
 
       <p className="flex items-start gap-2 text-xs text-muted">
         <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        Payments are processed by Razorpay. Your booking is confirmed only after the payment is verified. Demo mode: no money is
-        charged.
+        {requestOnly
+          ? "No payment is taken now. Our team will call you to confirm the details and share how to pay."
+          : "Payments are processed by Razorpay. Your booking is confirmed only after the payment is verified. Demo mode: no money is charged."}
       </p>
     </div>
   );

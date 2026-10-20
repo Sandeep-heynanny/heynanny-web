@@ -13,6 +13,7 @@ import { ServicesSection } from "@/components/services/ServicesSection";
 import { Testimonials } from "@/components/testimonials/Testimonials";
 import { SafetySection } from "@/components/trust/SafetySection";
 import { TrustStats } from "@/components/trust/TrustStats";
+import { TrainingSection } from "@/components/training/TrainingSection";
 import { WhyHeyNanny } from "@/components/why/WhyHeyNanny";
 
 export default function HomePage() {
@@ -26,6 +27,7 @@ export default function HomePage() {
         <TrustStats />
         <WhyHeyNanny />
         <SafetySection />
+        <TrainingSection />
         <HowItWorks />
         <FamilyReassurance />
         <Testimonials />

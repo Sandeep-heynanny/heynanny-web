@@ -170,3 +170,43 @@ export const CHILD_AGE_GROUPS = [
   { id: "6m-2y", label: "6 months - 2 years" },
   { id: "2y+", label: "2+ years" },
 ] as const;
+
+/** Caregiver training modules, from the slides used in the training session (photos in public/assets/training). */
+export const TRAINING_MODULES = [
+  {
+    title: "Child safety first",
+    body: "Keeping your child in sight and out of harm's way, every minute she is on duty.",
+    photo: "/assets/training/training-02.webp",
+    alt: "Trainer presenting the Child Safety First module to caregivers",
+  },
+  {
+    title: "Feeding & hygiene",
+    body: "Clean hands and bottles, and feeding only what you have approved, on your schedule.",
+    photo: "/assets/training/training-03.webp",
+    alt: "Trainer explaining feeding and hygiene do's and don'ts",
+  },
+  {
+    title: "Phones & personal time",
+    body: "Phone away and full attention on your child. No photos or videos without your permission.",
+    photo: "/assets/training/training-04.webp",
+    alt: "Caregivers in the Mobile Phones and Personal Activities session",
+  },
+  {
+    title: "Behaviour & emotional care",
+    body: "Speaking gently, comforting an upset child, and never shouting, shaming or comparing.",
+    photo: "/assets/training/training-07.webp",
+    alt: "Trainer presenting the Behaviour and Emotional Care module",
+  },
+  {
+    title: "Professional behaviour at home",
+    body: "Respecting your family's privacy, house rules and belongings.",
+    photo: "/assets/training/training-05.webp",
+    alt: "Trainer presenting Professional Behaviour at the Family's Home",
+  },
+  {
+    title: "Communication with parents",
+    body: "Honest updates through the day, and never hiding an accident or a concern.",
+    photo: "/assets/training/training-06.webp",
+    alt: "Trainer presenting the Communication With Parents module",
+  },
+] as const;

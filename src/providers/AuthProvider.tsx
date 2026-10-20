@@ -4,6 +4,7 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -30,6 +31,12 @@ type AuthContextValue = {
   registerWithEmail: (name: string, email: string, password: string) => Promise<AuthUser>;
   signInWithGoogle: () => Promise<AuthUser>;
   signOut: () => Promise<void>;
+  /**
+   * uid to save a booking request under without a sign-in screen: the signed-in
+   * user's uid, or a silent anonymous Firebase session. Anonymous users are
+   * never exposed as `user`, so the site still treats them as signed out.
+   */
+  getRequestUid: () => Promise<string>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -59,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isFirebaseConfigured) return;
     return onAuthStateChanged(firebaseAuth(), (u) => {
-      setUser(u ? toAuthUser(u) : null);
+      setUser(u && !u.isAnonymous ? toAuthUser(u) : null);
       setLoading(false);
     });
   }, []);
@@ -108,9 +115,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  const getRequestUid = useCallback(async () => {
+    const auth = firebaseAuth();
+    if (auth.currentUser) return auth.currentUser.uid;
+    const { user: u } = await signInAnonymously(auth);
+    return u.uid;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, signInWithEmail, registerWithEmail, signInWithGoogle, signOut }),
-    [user, loading, signInWithEmail, registerWithEmail, signInWithGoogle, signOut],
+    () => ({ user, loading, signInWithEmail, registerWithEmail, signInWithGoogle, signOut, getRequestUid }),
+    [user, loading, signInWithEmail, registerWithEmail, signInWithGoogle, signOut, getRequestUid],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

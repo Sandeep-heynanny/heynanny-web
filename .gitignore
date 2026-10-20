@@ -46,3 +46,6 @@ next-env.d.ts
 .firebase/
 Claude outputs/
 previews/
+
+# original photo files (web versions live in public/assets)
+/media/

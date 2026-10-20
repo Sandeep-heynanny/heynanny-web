@@ -36,6 +36,14 @@ import type { OpenRequest } from "@/providers/BookingProvider";
 import type { Booking } from "@/types/booking";
 import type { BookableServiceId } from "@/types/service";
 
+/**
+ * Online payment is off until the real checkout is wired up. While false, the last
+ * step is "Request booking": the request is saved to Firestore (`bookings`,
+ * status "pending") and the team follows up by phone. Set to true to bring back
+ * the pay button.
+ */
+const PAYMENTS_ENABLED = false;
+
 type Step = "details" | "auth" | "payment" | "processing" | "success";
 
 const DRAFT_KEY = "heynanny:booking-draft:v3";
@@ -49,10 +57,12 @@ const stepVariants = {
   exit: (dir: number) => ({ opacity: 0, x: -16 * dir }),
 };
 
-const PROCESSING_COPY = ["Confirming your payment…", "Securing your booking…", "Preparing your invoice…"];
+const PROCESSING_COPY = PAYMENTS_ENABLED
+  ? ["Confirming your payment…", "Securing your booking…", "Preparing your invoice…"]
+  : ["Sending your request…", "Saving your details…", "Almost done…"];
 
 export function BookingDrawer({ open, onClose, request }: { open: boolean; onClose: () => void; request: OpenRequest }) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, getRequestUid } = useAuth();
   const form = useForm<BookingFormValues, unknown, BookingInput>({
     resolver: zodResolver(bookingSchema),
     defaultValues: defaultBookingValues(DEFAULT_SERVICE_ID),
@@ -131,7 +141,8 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
     track("begin_checkout", planParams(data.serviceId, data.planId, data.careType));
     setValidated(data);
     setShowErrorSummary(false);
-    setStep(user ? "payment" : "auth");
+    // Payments off: no sign-in step, go straight to review.
+    setStep(user || !PAYMENTS_ENABLED ? "payment" : "auth");
   };
 
   const pay = async () => {
@@ -189,6 +200,41 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
     }
   };
 
+  /** Payments off: save the request to Firestore and show the confirmation. */
+  const requestBooking = async () => {
+    if (!validated) return;
+    setPayError(null);
+    setProcessingIndex(0);
+    setStep("processing");
+    const params = planParams(validated.serviceId, validated.planId, validated.careType);
+    try {
+      const uid = await getRequestUid();
+      const bookingId = await createPendingBooking(validated, uid);
+      // Only signed-in customers have a users/{uid} profile to update.
+      if (user) updateProfileContact(user.uid, { name: validated.name, phone: validated.phone }).catch(() => undefined);
+      const total = price?.total ?? 0;
+      track("generate_lead", { ...params, transaction_id: bookingId, value: price?.serviceFee ?? 0, currency: "INR" });
+      completeBookingSession();
+      setConfirmed(toRequestedBooking(validated, uid, bookingId, total));
+      setStep("success");
+      clearDraft();
+      const v = getValues();
+      reset({
+        ...defaultBookingValues(DEFAULT_SERVICE_ID),
+        name: v.name,
+        phone: v.phone,
+        email: v.email,
+        addressLine1: v.addressLine1,
+        city: v.city,
+        pincode: v.pincode,
+      });
+    } catch {
+      setPayError("We couldn't send your request. Please check your connection and try again.");
+      track("payment_failed", { ...params, reason: "request_save_failed" });
+      setStep("payment");
+    }
+  };
+
   const handleClose = () => {
     if (step === "processing") return; // don't interrupt a payment
     if (step !== "success") abandonBookingSession("closed");
@@ -204,7 +250,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
   };
 
   const title =
-    step === "success" ? "Booking confirmed" : step === "auth" ? "Sign in to continue" : `Book ${service?.name ?? "a Nanny"}`;
+    step === "success" ? (PAYMENTS_ENABLED ? "Booking confirmed" : "Request received") : step === "auth" ? "Sign in to continue" : `Book ${service?.name ?? "a Nanny"}`;
 
   const header = (
     <div className="px-6 pb-3 pt-5">
@@ -220,7 +266,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
           </button>
         )}
         <p aria-hidden="true" className="flex-1 truncate font-display text-[1.45rem] leading-tight text-plum">
-          {step === "success" ? "" : step === "auth" ? "Sign in" : step === "payment" ? "Payment" : `Book ${service?.name ?? "a Nanny"}`}
+          {step === "success" ? "" : step === "auth" ? "Sign in" : step === "payment" ? (PAYMENTS_ENABLED ? "Payment" : "Review") : `Book ${service?.name ?? "a Nanny"}`}
         </p>
         {step !== "processing" && <CloseButton onClick={handleClose} label="Close booking" />}
       </div>
@@ -258,15 +304,19 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
             <p className="whitespace-nowrap text-lg font-bold tabular-nums text-plum sm:text-xl">{price ? formatRs(price.total) : "—"}</p>
           </div>
           <Button type="submit" form={BOOKING_FORM_ID} size="lg" arrow className="h-12 px-5 text-[0.95rem] sm:h-14 sm:px-6">
-            Proceed to Payment
+            {PAYMENTS_ENABLED ? "Proceed to Payment" : "Continue"}
           </Button>
         </div>
       </div>
     );
   } else if (step === "payment" && price) {
-    footer = (
+    footer = PAYMENTS_ENABLED ? (
       <Button size="lg" arrow className="w-full" onClick={pay}>
         Pay {formatRs(price.total)} securely
+      </Button>
+    ) : (
+      <Button size="lg" arrow className="w-full" onClick={requestBooking}>
+        Request booking
       </Button>
     );
   }
@@ -295,14 +345,15 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
               />
             )}
 
-            {step === "payment" && service && plan && price && user && (
+            {step === "payment" && service && plan && price && (user || !PAYMENTS_ENABLED) && (
               <PaymentStep
                 values={getValues()}
                 service={service}
                 plan={plan}
                 price={price}
-                userEmail={user.email}
+                userEmail={user?.email ?? ""}
                 error={payError}
+                requestOnly={!PAYMENTS_ENABLED}
                 onSignOut={async () => {
                   await signOut();
                   setStep("auth");
@@ -320,7 +371,9 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
               </div>
             )}
 
-            {step === "success" && confirmed && <BookingSuccess booking={confirmed} onDone={handleClose} />}
+            {step === "success" && confirmed && (
+              <BookingSuccess booking={confirmed} onDone={handleClose} requestOnly={!PAYMENTS_ENABLED} />
+            )}
           </motion.div>
         </AnimatePresence>
       </Drawer>
@@ -351,4 +404,33 @@ function clearDraft() {
   } catch {
     /* ignore */
   }
+}
+
+/** The confirmation-screen shape for a booking request (no payment taken). */
+function toRequestedBooking(input: BookingInput, userId: string, firestoreId: string, total: number): Booking {
+  const now = new Date().toISOString();
+  const plan = getPlan(getBookableService(input.serviceId), input.planId);
+  const price = plan ? calculatePrice(plan) : null;
+  return {
+    id: `NAN-${input.date.slice(0, 4)}-${firestoreId.slice(0, 6).toUpperCase()}`,
+    userId,
+    customer: { name: input.name, email: input.email, phone: input.phone },
+    serviceId: input.serviceId,
+    planId: input.planId,
+    nannyId: input.preferredNannyId || undefined,
+    bookingDetails: {
+      date: input.date,
+      startTime: input.startTime,
+      careType: input.careType || undefined,
+      children: input.children,
+      address: { line1: input.addressLine1, city: input.city, pincode: input.pincode },
+      notes: input.notes,
+    },
+    pricing: { subtotal: price?.serviceFee ?? 0, taxes: price?.gst ?? 0, discount: 0, totalAmount: total, currency: "INR" },
+    payment: { provider: "razorpay", status: "pending" },
+    invoice: { emailStatus: "pending", whatsappStatus: "pending" },
+    status: "pending",
+    createdAt: now,
+    updatedAt: now,
+  };
 }
