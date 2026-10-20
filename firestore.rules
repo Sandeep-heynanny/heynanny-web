@@ -1,14 +1,18 @@
 rules_version = '2';
 
-// Hey Nanny Firestore security rules.
-// Deploy with: firebase deploy --only firestore:rules
+// Hey Nanny Firestore security rules (shared by heynanny.in and the ops dashboard).
+// Deploy from the website repo with: firebase deploy --only firestore:rules
 //
 // Principles:
-// - Customers can read/write only their own profile and bookings.
-// - Nobody can make themselves an admin (role is fixed at "customer" on create).
 // - Customers can create a booking only as "pending" and can never mark it
-//   paid/confirmed. Payment verification, confirmation and invoice status are
-//   written by the server with the Admin SDK (which bypasses these rules).
+//   paid/confirmed. The website signs customers in anonymously for this.
+// - Staff (ops dashboard) are @heynanny.in Google accounts with a `role`
+//   custom claim ("ops" or "admin"), set with heynanny-ops/scripts/set-role.mjs.
+//   Nobody can give themselves a role: claims are only set with the Admin SDK.
+// - Staff can read all bookings but change only the ops workflow fields
+//   (status, ops.*, updatedAt), never prices, customer details or payment.
+// - Payment verification and invoices are written by the server with the
+//   Admin SDK (which bypasses these rules).
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,15 +21,26 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function role() {
+      return signedIn() ? request.auth.token.get("role", "") : "";
+    }
+
+    function isStaffAccount() {
+      return request.auth.token.get("email", "").matches(".*@heynanny[.]in$")
+        && request.auth.token.get("email_verified", false) == true;
+    }
+
+    function isStaff() {
+      return signedIn() && role() in ["ops", "admin"] && isStaffAccount();
+    }
+
     function isAdmin() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+      return signedIn() && role() == "admin" && isStaffAccount();
     }
 
     // ---------------- users ----------------
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
 
       allow create: if signedIn()
         && request.auth.uid == uid
@@ -43,7 +58,7 @@ service cloud.firestore {
 
     // ---------------- bookings ----------------
     match /bookings/{bookingId} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isStaff());
 
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
@@ -55,10 +70,19 @@ service cloud.firestore {
         && request.resource.data.invoice.keys().hasOnly(["emailStatus", "whatsappStatus"])
         && request.resource.data.pricing.currency == "INR"
         && request.resource.data.pricing.totalAmount is number
-        && request.resource.data.pricing.totalAmount > 0;
+        && request.resource.data.pricing.totalAmount > 0
+        && !("ops" in request.resource.data);
 
-      // Status/payment changes happen server-side only (Admin SDK).
-      allow update, delete: if isAdmin();
+      // Ops dashboard: workflow fields only.
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "updatedAt"])
+        && request.resource.data.status in ["pending", "contacted", "confirmed", "cancelled", "completed"]
+        && request.resource.data.get("ops", {}).keys().hasOnly(
+             ["notes", "assignedTo", "updatedBy", "contactedAt", "confirmedAt", "cancelledAt", "completedAt"])
+        && request.resource.data.get("ops", {}).get("updatedBy", request.auth.token.email) == request.auth.token.email
+        && request.resource.data.get("ops", {}).get("notes", "").size() <= 5000;
+
+      allow delete: if isAdmin();
     }
 
     // ---------------- catalogue ----------------

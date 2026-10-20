@@ -14,8 +14,8 @@ export const NAV_LINKS = [
 
 /** TODO: confirm these figures are accurate before launch. */
 export const TRUST_STATS = [
-  { icon: "users", value: "5K+", label: "Verified nannies" },
-  { icon: "heart", value: "50K+", label: "Happy families" },
+  { icon: "users", value: "50K+", label: "Verified nannies" },
+  { icon: "heart", value: "1K+", label: "Happy families" },
   { icon: "star", value: "4.9★", label: "Parent rating" },
   { icon: "shield", value: "100%", label: "Safety focused" },
 ] as const;

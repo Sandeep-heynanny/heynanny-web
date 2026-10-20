@@ -14,7 +14,9 @@
         "previews",
         "Claude outputs",
         "firebase-debug.log",
-        "firebase-debug.*.log"
+        "firebase-debug.*.log",
+        "media",
+        ".env.local"
       ]
     }
   ]
