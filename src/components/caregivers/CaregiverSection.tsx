@@ -33,7 +33,7 @@ export function CaregiverSection() {
             <div className="mt-5 flex items-center gap-4">
               <div className="flex -space-x-3">
                 {FACES.map((n) => (
-                  <Image key={n.id} src={n.photo} alt="" width={48} height={48} className="size-11 rounded-full bg-blush ring-2 ring-plum" />
+                  <Image key={n.id} src={n.photo} alt={`${n.name}, HeyNanny caregiver`} width={48} height={48} className="size-11 rounded-full bg-blush ring-2 ring-plum" />
                 ))}
               </div>
               <LinkButton href={CAREGIVER_APPLY_HREF} variant="milk" size="md" arrow>

@@ -13,7 +13,7 @@ function TestimonialCard({ t }: { t: Testimonial }) {
       <Quote className="size-5 text-rose" aria-hidden="true" />
       <blockquote className="mt-3 flex-1 text-sm leading-relaxed text-plum">“{t.quote}”</blockquote>
       <figcaption className="mt-4 flex items-center gap-3">
-        <Image src={t.photo} alt="" width={48} height={48} className="size-9 rounded-full" />
+        <Image src={t.photo} alt={`Photo of ${t.name}`} width={48} height={48} className="size-9 rounded-full" />
         <div className="flex-1">
           <p className="text-sm font-bold text-plum">{t.name}</p>
           <p className="text-xs text-muted">{t.location}</p>

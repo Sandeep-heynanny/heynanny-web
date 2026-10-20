@@ -110,12 +110,12 @@ export function MapHero() {
           <div className="pointer-events-auto relative pt-6 md:max-w-[400px] md:pt-12 lg:max-w-[480px] lg:pt-14">
             <Eyebrow>Always by your side</Eyebrow>
             <h1 id="hero-title" className="mt-3 font-display text-[1.9rem] leading-[1.04] tracking-[-0.02em] text-plum sm:text-[2.2rem] lg:text-[2.5rem] xl:text-[2.7rem]">
-              Looking for
+              Trusted <span className="text-rose-deep">nannies</span>{" "}
               <br />
-              <span className="text-rose-deep">nannies</span> around you?
+              near you in Bengaluru
             </h1>
             <p className="mt-3 max-w-sm text-sm text-muted sm:text-base">
-              Find trusted, verified nannies near you for a safer, happier tomorrow.
+              Find trusted, verified nannies near you in Bengaluru, for Baby Care and Japa Care, and a safer, happier tomorrow.
             </p>
             <div id="hero-cta" className="mt-5 flex flex-wrap items-center gap-4">
               <Button size="lg" arrow onClick={() => openBooking({ source: "hero" })} className="min-w-36">
@@ -123,7 +123,7 @@ export function MapHero() {
               </Button>
               <Image
                 src="/assets/decorations/care-play-grow.svg"
-                alt=""
+                alt="HeyNanny: care, play and grow together"
                 width={150}
                 height={200}
                 className="pointer-events-none ml-4 hidden h-auto w-20 -rotate-3 opacity-90 lg:block"

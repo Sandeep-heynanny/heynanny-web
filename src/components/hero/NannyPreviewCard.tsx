@@ -30,7 +30,7 @@ export function NannyPreviewCard({
   return (
     <article className={`rounded-[20px] border border-line bg-paper p-2.5 shadow-lift ${className}`} aria-label={nanny.name}>
       <div className="relative overflow-hidden rounded-[18px] bg-blush">
-        <Image src={nanny.photo} alt={`Portrait of ${nanny.name}`} width={240} height={240} className="aspect-[5/4] w-full object-cover" />
+        <Image src={nanny.photo} alt={`${nanny.name}, verified HeyNanny caregiver`} width={240} height={240} className="aspect-[5/4] w-full object-cover" />
         <button
           type="button"
           onClick={() => setSaved((s) => !s)}
@@ -42,7 +42,7 @@ export function NannyPreviewCard({
         </button>
       </div>
       <div className="px-1.5 pb-1 pt-3">
-        <h3 className="text-[0.95rem] font-bold text-plum">{nanny.name}</h3>
+        <p className="text-[0.95rem] font-bold text-plum">{nanny.name}</p>
         <ul className="mt-1 space-y-1 text-xs text-muted">
           <li className="flex items-center gap-2">
             <Star className="size-4 fill-[#e3a64a] text-[#e3a64a]" aria-hidden="true" />
@@ -79,7 +79,7 @@ export function NannyMiniCard({ nanny, onSelect }: { nanny: NannyMarkerData; onS
       aria-label={`Show ${nanny.name}`}
       className="w-full rounded-[20px] border border-line bg-paper p-2 text-left shadow-soft transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-plum"
     >
-      <Image src={nanny.photo} alt="" width={160} height={160} className="aspect-square w-full rounded-[14px] bg-blush object-cover" />
+      <Image src={nanny.photo} alt={`${nanny.name}, HeyNanny caregiver`} width={160} height={160} className="aspect-square w-full rounded-[14px] bg-blush object-cover" />
       <span className="mt-1.5 block px-1 text-xs font-bold text-plum">{nanny.name}</span>
       <span className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
         <Star className="size-3 fill-[#e3a64a] text-[#e3a64a]" aria-hidden="true" /> {nanny.rating.toFixed(1)}

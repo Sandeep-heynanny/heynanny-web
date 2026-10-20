@@ -271,7 +271,7 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
 
       {preferredNanny && (
         <div className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-          <Image src={preferredNanny.photo} alt="" width={40} height={40} className="size-10 rounded-full" />
+          <Image src={preferredNanny.photo} alt={`${preferredNanny.name}, your preferred nanny`} width={40} height={40} className="size-10 rounded-full" />
           <p className="flex-1 text-sm text-muted">
             Requested nanny: <span className="font-bold text-plum">{preferredNanny.name}</span>
             <span className="block text-xs">Subject to availability for your dates.</span>

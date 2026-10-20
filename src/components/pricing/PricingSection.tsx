@@ -89,7 +89,7 @@ export function PricingSection() {
                     <Icon className="size-5" strokeWidth={1.6} aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="font-display text-lg leading-tight text-plum">{service.name}</h3>
+                    <h3 className="font-display text-lg leading-tight text-plum">{service.name} plans</h3>
                     <p className="text-xs text-muted">{service.tagline}</p>
                   </div>
                 </div>

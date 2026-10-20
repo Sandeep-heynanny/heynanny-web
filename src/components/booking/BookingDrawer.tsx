@@ -272,7 +272,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
       </div>
       {step === "details" && service && (
         <div className="mt-3 flex items-center gap-4">
-          <Image src={service.image.src} alt="" width={96} height={96} className="size-16 rounded-2xl bg-blush object-cover sm:size-20" />
+          <Image src={service.image.src} alt={service.image.alt} width={96} height={96} className="size-16 rounded-2xl bg-blush object-cover sm:size-20" />
           <div>
             <p className="font-bold text-plum">{service.name}</p>
             <p className="mt-0.5 text-xs text-muted">{service.tagline}</p>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/config/site";
+
 import "./globals.css";
 
 // Fonts are self-hosted (SIL Open Font License) so builds never depend on Google Fonts.
@@ -21,9 +23,20 @@ const dmSerif = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Hey Nanny | Trusted childcare, near you",
-  description:
-    "HeyNanny: verified, trained caregivers in Bengaluru. Baby Care and Japa Care plans with smart matching, video interviews and ongoing support. Always by your side.",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {

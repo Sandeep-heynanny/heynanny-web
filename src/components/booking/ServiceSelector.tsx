@@ -39,7 +39,7 @@ export function ServiceSelector({
                 onChange={() => onChange(s.id as BookableServiceId)}
                 className="sr-only"
               />
-              <Image src={s.image.src} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl object-cover" />
+              <Image src={s.image.src} alt={s.image.alt} width={44} height={44} className="size-11 shrink-0 rounded-xl object-cover" />
               <span className="min-w-0">
                 <span className="block text-[0.82rem] font-bold leading-tight text-plum">{s.name}</span>
                 <span className="mt-0.5 block text-[0.72rem] text-muted">

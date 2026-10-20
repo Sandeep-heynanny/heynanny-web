@@ -65,7 +65,7 @@ export function NannyCountCard({
         <div className="flex items-center">
           <div className="flex -space-x-2.5">
             {shown.map((n) => (
-              <Image key={n.id} src={n.photo} alt="" width={36} height={36} className="size-8 rounded-full ring-2 ring-paper" />
+              <Image key={n.id} src={n.photo} alt={`${n.name}, nanny near you`} width={36} height={36} className="size-8 rounded-full ring-2 ring-paper" />
             ))}
           </div>
           {extra > 0 && (

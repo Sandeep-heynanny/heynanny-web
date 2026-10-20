@@ -24,7 +24,7 @@ export function FamilyReassurance() {
             {/* PLACEHOLDER illustration (same as Baby Care); swap for a real family photo when available. */}
             <Image
               src="/assets/services/baby-care.svg"
-              alt="Illustration of a caregiver playing with a toddler"
+              alt="Illustration of a HeyNanny nanny and child playing together at home"
               width={480}
               height={400}
               className="aspect-[4/3] w-full object-cover"

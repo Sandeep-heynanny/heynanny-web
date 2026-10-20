@@ -55,7 +55,7 @@ export function SafetySection() {
               Sample profile
             </span>
             <div className="flex items-center gap-3 pt-1">
-              <Image src={SAMPLE.photo} alt="" width={64} height={64} className="size-16 rounded-2xl bg-blush" />
+              <Image src={SAMPLE.photo} alt="Sample verified HeyNanny caregiver profile photo" width={64} height={64} className="size-16 rounded-2xl bg-blush" />
               <div>
                 <p className="flex items-center gap-1.5 font-bold text-plum">
                   {SAMPLE.name}

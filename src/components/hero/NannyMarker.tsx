@@ -38,7 +38,7 @@ export function NannyMarker({
           selected ? "ring-plum" : "ring-white"
         }`}
       >
-        <Image src={nanny.photo} alt="" width={56} height={56} className="size-full rounded-full" />
+        <Image src={nanny.photo} alt={`${nanny.name}, HeyNanny caregiver`} width={56} height={56} className="size-full rounded-full" />
         {nanny.availableToday && (
           <span className="absolute bottom-0 right-0 size-3 rounded-full bg-success ring-2 ring-white" aria-hidden="true" />
         )}
