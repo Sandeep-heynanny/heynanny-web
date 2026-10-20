@@ -1,0 +1,39 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+
+import "./globals.css";
+
+// Fonts are self-hosted (SIL Open Font License) so builds never depend on Google Fonts.
+const manrope = localFont({
+  src: "./fonts/Manrope-latin-var.woff2",
+  variable: "--font-manrope",
+  weight: "200 800",
+  display: "swap",
+});
+
+const dmSerif = localFont({
+  src: [
+    { path: "./fonts/DMSerifDisplay-latin-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/DMSerifDisplay-latin-400-italic.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--font-dm-serif",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Hey Nanny | Trusted childcare, near you",
+  description:
+    "HeyNanny: verified, trained caregivers in Bengaluru. Baby Care and Japa Care plans with smart matching, video interviews and ongoing support. Always by your side.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f0e7d5",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en-IN" className={`${manrope.variable} ${dmSerif.variable} antialiased`}>
+      <body className="min-h-dvh font-sans">{children}</body>
+    </html>
+  );
+}

@@ -1,0 +1,41 @@
+# Firebase App Hosting configuration
+# Docs: https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  # Scale to zero when idle to keep costs low; raise maxInstances as traffic grows.
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  # Firebase web config: public identifiers, needed at build time (inlined into the
+  # browser bundle) and at runtime.
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: AIzaSyATmN4_pfGDJFSluN3-qEVQGeMP45mqav8
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: hey-nanny-web.firebaseapp.com
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: hey-nanny-web
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: hey-nanny-web.firebasestorage.app
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "721087730968"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: 1:721087730968:web:89a7020407389da654ba6d
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: G-S5XVB0BC8G
+    availability: [BUILD, RUNTIME]
+
+  # Server-only secrets (Phase 3) go in Cloud Secret Manager, never in this file:
+  #   firebase apphosting:secrets:set RAZORPAY_KEY_SECRET
+  # then reference them here:
+  # - variable: RAZORPAY_KEY_SECRET
+  #   secret: RAZORPAY_KEY_SECRET

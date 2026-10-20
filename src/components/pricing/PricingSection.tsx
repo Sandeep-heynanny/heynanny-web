@@ -1,0 +1,132 @@
+"use client";
+
+import { Baby, BadgeCheck, HeartHandshake, IndianRupee, ShieldCheck } from "lucide-react";
+import { useEffect, useRef } from "react";
+
+import { Reveal } from "@/components/ui/Reveal";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { BOOKABLE_SERVICES, careTypesForPlan } from "@/config/services";
+import { planParams, track } from "@/lib/analytics";
+import { formatRs } from "@/lib/format";
+import { useBooking } from "@/providers/BookingProvider";
+import type { BookableServiceId, Service, ServicePlan } from "@/types/service";
+
+const SERVICE_ICONS: Record<BookableServiceId, typeof Baby> = { "baby-care": Baby, japa: HeartHandshake };
+
+const ASSURANCES = [
+  { icon: ShieldCheck, title: "Transparent pricing", body: "No hidden costs" },
+  { icon: IndianRupee, title: "Flexible options", body: "Plans for every need" },
+  { icon: BadgeCheck, title: "Verified caregivers", body: "Trained and experienced" },
+] as const;
+
+function PlanCard({ service, plan, onBook }: { service: Service; plan: ServicePlan; onBook: () => void }) {
+  return (
+    <li className="flex h-full flex-col rounded-[18px] border border-line bg-paper p-3.5 text-center">
+      <p className="text-sm font-bold text-plum">{plan.label}</p>
+      <p className="mx-auto mt-1 rounded-full bg-blush px-2.5 py-0.5 text-[0.68rem] font-semibold text-plum">{plan.detail}</p>
+      <p className="mt-3 font-display text-[1.45rem] leading-none text-plum">{formatRs(plan.price, false)}</p>
+      <p className="mt-1 text-[0.68rem] text-muted">+ 18% GST</p>
+      <p className="mt-2.5 flex-1 text-xs leading-snug text-muted">{plan.blurb}</p>
+      {service.careTypes && (
+        <p className="mt-2 text-[0.68rem] font-semibold text-rose-deep">
+          {careTypesForPlan(service, plan.id)
+            .map((c) => c.label)
+            .join(" · ")}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onBook}
+        aria-label={`Book ${service.name} ${plan.label} plan, ${plan.detail}`}
+        className="mt-3 rounded-full border border-plum/20 px-3 py-1.5 text-xs font-bold text-plum transition hover:bg-plum hover:text-milk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
+      >
+        Choose {plan.label}
+      </button>
+    </li>
+  );
+}
+
+export function PricingSection() {
+  const { openBooking } = useBooking();
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Analytics: log once per page view when the plans are actually seen.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          track("view_plans");
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <section ref={sectionRef} id="plans" aria-labelledby="plans-title" className="scroll-mt-20 py-8 md:py-10">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8">
+        <Reveal>
+          <SectionHeading
+            id="plans-title"
+            eyebrow="Plans & pricing"
+            title="Simple plans for every stage"
+            subtitle="Choose how long you'd like care. Prices are before 18% GST, which is shown at checkout."
+          />
+        </Reveal>
+
+        <div className="mt-5 grid gap-4 lg:grid-cols-[1.9fr_1fr]">
+          {BOOKABLE_SERVICES.map((service) => {
+            const Icon = SERVICE_ICONS[service.id];
+            return (
+              <div key={service.id} className="rounded-[24px] border border-line bg-beige/50 p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-full bg-blush text-plum">
+                    <Icon className="size-5" strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-lg leading-tight text-plum">{service.name}</h3>
+                    <p className="text-xs text-muted">{service.tagline}</p>
+                  </div>
+                </div>
+                <ul
+                  className={`mt-4 grid gap-2.5 ${service.plans.length > 2 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"}`}
+                >
+                  {service.plans.map((plan) => (
+                    <PlanCard
+                      key={plan.id}
+                      service={service}
+                      plan={plan}
+                      onBook={() => {
+                        track("select_plan", { source: "plan_card", ...planParams(service.id, plan.id) });
+                        openBooking({ serviceId: service.id, planId: plan.id, source: "plan_card" });
+                      }}
+                    />
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+
+        <ul className="mt-4 grid gap-3 rounded-[20px] border border-line bg-paper px-4 py-3 sm:grid-cols-3">
+          {ASSURANCES.map(({ icon: Icon, title, body }) => (
+            <li key={title} className="flex items-center gap-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-blush text-plum">
+                <Icon className="size-4" strokeWidth={1.6} aria-hidden="true" />
+              </span>
+              <p className="text-xs">
+                <span className="block font-bold text-plum">{title}</span>
+                <span className="text-muted">{body}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

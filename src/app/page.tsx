@@ -1,0 +1,40 @@
+import { AppProviders } from "@/providers/AppProviders";
+import { CaregiverSection } from "@/components/caregivers/CaregiverSection";
+import { FinalCta } from "@/components/cta/FinalCta";
+import { FAQ } from "@/components/faq/FAQ";
+import { MapHero } from "@/components/hero/MapHero";
+import { HowItWorks } from "@/components/how-it-works/HowItWorks";
+import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/Header";
+import { MobileBookBar } from "@/components/layout/MobileBookBar";
+import { PricingSection } from "@/components/pricing/PricingSection";
+import { FamilyReassurance } from "@/components/reassurance/FamilyReassurance";
+import { ServicesSection } from "@/components/services/ServicesSection";
+import { Testimonials } from "@/components/testimonials/Testimonials";
+import { SafetySection } from "@/components/trust/SafetySection";
+import { TrustStats } from "@/components/trust/TrustStats";
+import { WhyHeyNanny } from "@/components/why/WhyHeyNanny";
+
+export default function HomePage() {
+  return (
+    <AppProviders>
+      <Header />
+      <main>
+        <MapHero />
+        <ServicesSection />
+        <PricingSection />
+        <TrustStats />
+        <WhyHeyNanny />
+        <SafetySection />
+        <HowItWorks />
+        <FamilyReassurance />
+        <Testimonials />
+        <CaregiverSection />
+        <FAQ />
+        <FinalCta />
+      </main>
+      <Footer />
+      <MobileBookBar />
+    </AppProviders>
+  );
+}
