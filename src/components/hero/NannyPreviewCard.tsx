@@ -1,11 +1,30 @@
 "use client";
 
-import { Briefcase, Heart, MapPin, Star } from "lucide-react";
+import { BadgeCheck, Briefcase, GraduationCap, Heart, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import type { NannyMarkerData } from "@/types/nanny";
+
+/** Trust badges we can back up (replaces star ratings until real reviews exist). */
+export function TrustBadges({ className = "" }: { className?: string }) {
+  const badges = [
+    { icon: GraduationCap, label: "HeyNanny-trained" },
+    { icon: ShieldCheck, label: "Background verified" },
+    { icon: Sparkles, label: "New on HeyNanny" },
+  ];
+  return (
+    <ul className={`flex flex-wrap gap-1 ${className}`} aria-label="Caregiver badges">
+      {badges.map(({ icon: Icon, label }) => (
+        <li key={label} className="inline-flex items-center gap-1 rounded-full bg-blush px-2 py-0.5 text-[0.65rem] font-semibold text-plum">
+          <Icon className="size-3 text-rose-deep" aria-hidden="true" />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function AvailabilityBadge({ available }: { available: boolean }) {
   return (
@@ -43,13 +62,8 @@ export function NannyPreviewCard({
       </div>
       <div className="px-1.5 pb-1 pt-3">
         <p className="text-[0.95rem] font-bold text-plum">{nanny.name}</p>
-        <ul className="mt-1 space-y-1 text-xs text-muted">
-          <li className="flex items-center gap-2">
-            <Star className="size-4 fill-[#e3a64a] text-[#e3a64a]" aria-hidden="true" />
-            <span>
-              <span className="font-semibold text-plum">{nanny.rating.toFixed(1)}</span> ({nanny.reviews} reviews)
-            </span>
-          </li>
+        <TrustBadges className="mt-1.5" />
+        <ul className="mt-2 space-y-1 text-xs text-muted">
           <li className="flex items-center gap-2">
             <Briefcase className="size-4 text-rose-deep" aria-hidden="true" />
             {nanny.experienceYears} years experience
@@ -82,7 +96,7 @@ export function NannyMiniCard({ nanny, onSelect }: { nanny: NannyMarkerData; onS
       <Image src={nanny.photo} alt={`${nanny.name}, HeyNanny caregiver`} width={160} height={160} className="aspect-square w-full rounded-[14px] bg-blush object-cover" />
       <span className="mt-1.5 block px-1 text-xs font-bold text-plum">{nanny.name}</span>
       <span className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
-        <Star className="size-3 fill-[#e3a64a] text-[#e3a64a]" aria-hidden="true" /> {nanny.rating.toFixed(1)}
+        <BadgeCheck className="size-3 text-success" aria-hidden="true" /> Verified
       </span>
       <span className="flex items-center gap-1 px-1 text-xs text-muted">
         <MapPin className="size-3 text-rose-deep" aria-hidden="true" /> {nanny.distanceKm} km

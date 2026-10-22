@@ -1,4 +1,4 @@
-import { BadgeCheck, CircleCheck, FileCheck2, GraduationCap, IdCard, Languages, ShieldCheck, Star } from "lucide-react";
+import { BadgeCheck, CircleCheck, FileCheck2, GraduationCap, IdCard, Languages, ShieldCheck, Sparkles, Star } from "lucide-react";
 import Image from "next/image";
 
 import { Reveal } from "@/components/ui/Reveal";
@@ -62,8 +62,8 @@ export function SafetySection() {
                   <BadgeCheck className="size-4 text-success" aria-label="Verified" />
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-                  <Star className="size-3.5 fill-[#e3a64a] text-[#e3a64a]" aria-hidden="true" />
-                  {SAMPLE.rating} · {SAMPLE.reviews} reviews
+                  <Sparkles className="size-3.5 text-rose-deep" aria-hidden="true" />
+                  New on HeyNanny
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
                   <Languages className="size-3.5" aria-hidden="true" />

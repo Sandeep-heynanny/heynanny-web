@@ -101,7 +101,7 @@ export const FAQS = [
   },
   {
     q: "What plans do you offer?",
-    a: "Baby Care: Hello (1 month) Rs. 7,999, Together (3 months) Rs. 9,999, Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999. Day Nanny is available on every Baby Care plan; Live-In Nanny on the Family and Forever plans. Japa Care for new mothers and newborns: Comfort (3 months) Rs. 16,999 and Complete (6 months) Rs. 24,999.",
+    a: "Baby Care: Hello (1 month) Rs. 7,999, Together (3 months) Rs. 9,999, Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999. Baby Care is for children from 2 months. Day Nanny is available on every Baby Care plan; Live-In Nanny on the Family and Forever plans. Japa Care for new mothers and newborns: Comfort (3 months) Rs. 16,999 and Complete (6 months) Rs. 24,999.",
   },
   {
     q: "Are prices inclusive of GST?",
@@ -125,7 +125,7 @@ export const FAQS = [
   },
   {
     q: "Which cities do you serve?",
-    a: "We're starting in Bengaluru and will expand city by city as we build a strong local caregiver network.",
+    a: "We currently serve Bengaluru, Hyderabad and Delhi NCR, and are expanding to other metro cities soon. Not sure if we cover your area? Reach out and we'll let you know.",
   },
   {
     q: "How does payment work?",
@@ -165,11 +165,25 @@ export const FOOTER_COLUMNS = [
   },
 ] as const;
 
+/**
+ * Child age groups, per service. Japa covers newborns from birth; Baby Care
+ * (Day / Part-Time and Live-In nanny) starts at 2 months, so newborn families
+ * are steered to Japa Care instead of booking a part-time nanny for japa work.
+ */
 export const CHILD_AGE_GROUPS = [
-  { id: "0-6m", label: "0 - 6 months" },
-  { id: "6m-2y", label: "6 months - 2 years" },
-  { id: "2y+", label: "2+ years" },
+  { id: "0-6m", label: "0 - 6 months", services: ["japa"] },
+  { id: "2-6m", label: "2 - 6 months", services: ["baby-care"] },
+  { id: "6m-2y", label: "6 months - 2 years", services: ["baby-care"] },
+  { id: "2y+", label: "2+ years", services: ["baby-care"] },
 ] as const;
+
+export function ageGroupsFor(serviceId: string | undefined | null) {
+  return CHILD_AGE_GROUPS.filter((g) => (g.services as readonly string[]).includes(serviceId ?? ""));
+}
+
+export function isAgeGroupAllowed(serviceId: string | undefined | null, ageGroup: string | undefined | null) {
+  return ageGroupsFor(serviceId).some((g) => g.id === ageGroup);
+}
 
 /** Caregiver training modules, from the slides used in the training session (photos in public/assets/training). */
 export const TRAINING_MODULES = [
@@ -208,5 +222,56 @@ export const TRAINING_MODULES = [
     body: "Honest updates through the day, and never hiding an accident or a concern.",
     photo: "/assets/training/training-06.webp",
     alt: "Trainer presenting the Communication With Parents module",
+  },
+] as const;
+
+/**
+ * Scope of work: what each caregiver does (and doesn't do) on the job.
+ * Shown in the "What's included" section under Plans. Exact duties are
+ * confirmed with the family at matching.
+ */
+export const SCOPE_OF_WORK = [
+  {
+    id: "japa",
+    icon: "japa",
+    title: "Japa Nanny",
+    subtitle: "Care for the new mother and newborn (0 - 6 months)",
+    included: [
+      "Newborn bathing, oil massage and gentle grooming",
+      "Feeding support: breastfeeding positions, burping, bottle prep and sterilising",
+      "Diaper changes, hygiene and nappy-rash care",
+      "Swaddling and settling baby into a healthy sleep routine",
+      "Postpartum massage and help with the mother's bathing and rest",
+      "Washing and folding baby's and mother's clothes",
+      "Keeping the baby's room, cot and feeding items clean",
+      "Tracking feeds, sleep and diapers and sharing updates with you",
+    ],
+    excluded: [
+      "Cooking for the family or general house cleaning",
+      "Medical or nursing procedures (medicines only as prescribed)",
+      "Care of other children or elders in the home",
+    ],
+  },
+  {
+    id: "part-time",
+    icon: "part-time",
+    title: "Part-Time Nanny",
+    subtitle: "Day care at home for children from 2 months, during agreed hours",
+    included: [
+      "Feeding meals and snacks on your child's schedule",
+      "Bathing, dressing, diapering and potty training",
+      "Nap time and following your daily routine",
+      "Age-appropriate play, reading, rhymes and activities",
+      "Supervised outdoor time at your park or play area",
+      "Keeping the child's room, toys and feeding items tidy",
+      "Washing and folding the child's clothes",
+      "Daily updates on meals, naps and activities",
+    ],
+    excluded: [
+      "Cooking for the family or general house cleaning",
+      "Medical or nursing procedures (medicines only as prescribed)",
+      "Care of other children or elders in the home",
+      "Staying beyond the agreed hours without prior notice",
+    ],
   },
 ] as const;

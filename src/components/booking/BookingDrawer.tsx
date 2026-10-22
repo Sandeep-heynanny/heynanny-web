@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { isAgeGroupAllowed } from "@/config/content";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
@@ -111,9 +112,10 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
       setValue("serviceId", request.serviceId, { shouldDirty: true });
       setValue("planId", next?.plans[0]?.id ?? "", { shouldDirty: true });
       setValue("careType", next?.careTypes?.[0]?.id ?? "", { shouldDirty: true });
-      if (request.serviceId === "japa") {
-        getValues("children").forEach((_, i) => setValue(`children.${i}.ageGroup`, "0-6m"));
-      }
+      getValues("children").forEach((c, i) => {
+        if (request.serviceId === "japa") setValue(`children.${i}.ageGroup`, "0-6m");
+        else if (!isAgeGroupAllowed(request.serviceId, c.ageGroup)) setValue(`children.${i}.ageGroup`, "");
+      });
     }
     if (request.planId && getPlan(getBookableService(getValues("serviceId")), request.planId)) {
       setValue("planId", request.planId, { shouldDirty: true });

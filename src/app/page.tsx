@@ -9,6 +9,7 @@ import { Header } from "@/components/layout/Header";
 import { MobileBookBar } from "@/components/layout/MobileBookBar";
 import { PricingSection } from "@/components/pricing/PricingSection";
 import { FamilyReassurance } from "@/components/reassurance/FamilyReassurance";
+import { ScopeOfWork } from "@/components/scope/ScopeOfWork";
 import { ServicesSection } from "@/components/services/ServicesSection";
 import { Testimonials } from "@/components/testimonials/Testimonials";
 import { SafetySection } from "@/components/trust/SafetySection";
@@ -24,6 +25,7 @@ export default function HomePage() {
         <MapHero />
         <ServicesSection />
         <PricingSection />
+        <ScopeOfWork />
         <TrustStats />
         <WhyHeyNanny />
         <SafetySection />

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { CHILD_AGE_GROUPS } from "@/config/content";
+import { CHILD_AGE_GROUPS, isAgeGroupAllowed } from "@/config/content";
 import { getBookableService, getPlan, isCareTypeAllowed } from "@/config/services";
 import { addDaysISO, todayISO } from "@/lib/format";
 import type { ChildAgeGroup } from "@/types/booking";
@@ -97,17 +97,18 @@ export function createBookingSchema(now: () => Date = () => new Date()) {
         }
       }
 
-      if (service.id === "japa") {
-        v.children.forEach((child, i) => {
-          if (child.ageGroup !== "0-6m") {
-            ctx.addIssue({
-              code: "custom",
-              path: ["children", i, "ageGroup"],
-              message: "Japa care is for newborns (0 - 6 months)",
-            });
-          }
-        });
-      }
+      v.children.forEach((child, i) => {
+        if (child.ageGroup && !isAgeGroupAllowed(service.id, child.ageGroup)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["children", i, "ageGroup"],
+            message:
+              service.id === "japa"
+                ? "Japa care is for newborns (0 - 6 months)"
+                : "Baby Care is for children from 2 months. For newborns, choose Japa Care.",
+          });
+        }
+      });
     });
 }
 

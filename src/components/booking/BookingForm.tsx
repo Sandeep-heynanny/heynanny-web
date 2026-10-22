@@ -8,7 +8,7 @@ import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { PriceDetails, TrustChecks } from "@/components/booking/BookingSummary";
 import { ServiceSelector } from "@/components/booking/ServiceSelector";
 import { FormField, fieldA11y, inputClasses, textareaClasses } from "@/components/ui/FormField";
-import { CHILD_AGE_GROUPS } from "@/config/content";
+import { ageGroupsFor, isAgeGroupAllowed } from "@/config/content";
 import { MOCK_NANNIES } from "@/config/nannies";
 import { getBookableService, getPlan, isCareTypeAllowed } from "@/config/services";
 import {
@@ -87,9 +87,10 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
     setValue("serviceId", id, { shouldDirty: true, shouldValidate: false });
     setValue("planId", next?.plans[0]?.id ?? "", { shouldDirty: true });
     setValue("careType", next?.careTypes?.[0]?.id ?? "", { shouldDirty: true });
-    if (id === "japa") {
-      getValues("children").forEach((_, i) => setValue(`children.${i}.ageGroup`, "0-6m", { shouldDirty: true }));
-    }
+    getValues("children").forEach((c, i) => {
+      if (id === "japa") setValue(`children.${i}.ageGroup`, "0-6m", { shouldDirty: true });
+      else if (!isAgeGroupAllowed(id, c.ageGroup)) setValue(`children.${i}.ageGroup`, "", { shouldDirty: true });
+    });
   };
 
   const childrenError = errors.children?.root?.message ?? errors.children?.message;
@@ -218,11 +219,11 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
             key={field.id}
             name={`child-${i}-age`}
             legend={fields.length > 1 ? `Child ${i + 1} age` : "Child's age"}
-            options={CHILD_AGE_GROUPS.map((g) => ({ value: g.id, label: g.label, disabled: isJapa && g.id !== "0-6m" }))}
+            options={ageGroupsFor(serviceId).map((g) => ({ value: g.id, label: g.label }))}
             value={children?.[i]?.ageGroup ?? ""}
             onChange={(v) => setValue(`children.${i}.ageGroup`, v, { shouldDirty: true, shouldValidate: true })}
             error={errors.children?.[i]?.ageGroup?.message}
-            hint={isJapa && i === 0 ? "Japa care is for newborns up to 6 months." : undefined}
+            hint={i === 0 ? (isJapa ? "Japa care is for newborns up to 6 months." : "For babies under 2 months, choose Japa Care.") : undefined}
           />
         ))}
       </Section>

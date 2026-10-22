@@ -11,7 +11,7 @@ export type NotificationStatus = "pending" | "sent" | "failed";
 export type BookingStatus = "pending" | "confirmed" | "cancelled" | "completed";
 export type Timestamp = string;
 
-export type ChildAgeGroup = "0-6m" | "6m-2y" | "2y+";
+export type ChildAgeGroup = "0-6m" | "2-6m" | "6m-2y" | "2y+";
 
 export type PriceBreakdown = {
   serviceFee: number; // plan price, excluding GST
