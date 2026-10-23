@@ -53,22 +53,29 @@ export const SERVICES: readonly Service[] = [
   {
     id: "flexi",
     name: "Flexi Care",
-    shortDescription: "Short-term and urgent care support when you need it: flexible, reliable and hassle-free.",
-    tagline: "Short-term care support when you need it.",
-    // PLACEHOLDER illustration — replace with a final Flexi Care photo.
-    image: { src: "/assets/services/on-demand.svg", alt: "Illustration of a calendar and clock for flexible care" },
-    priceFrom: false,
-    badge: "Coming Soon",
-    available: false,
-    planLabel: "Plan",
-    plans: [],
+    shortDescription:
+      "Need a helping hand for just one day? Convenient, short-duration childcare support without a long-term service plan.",
+    tagline: "Flexible childcare, whenever you need it.",
+        image: { src: "/assets/services/on-demand.svg", alt: "Illustration of a calendar and clock for flexible care" },
+    price: 2000,
+    priceFrom: true,
+    available: true,
+    quoteOnly: true,
+    planIsCareType: true,
+    priceNote: "Rs. 2,000 - 3,500 + GST per day, depending on distance and service location. The final price is confirmed before booking.",
+    planLabel: "Choose type of care for the day",
+    plans: [
+      { id: "day", label: "Day Nanny", detail: "1 day · daytime hours", blurb: "Daytime childcare at your home.", price: 2000, priceMax: 3500 },
+      { id: "live-in", label: "Live-In Nanny", detail: "1 day · stays with your family", blurb: "Round-the-clock care for the day.", price: 2000, priceMax: 3500 },
+      { id: "japa", label: "Japa Nanny", detail: "1 day · mother & newborn", blurb: "Newborn and postnatal support for the day.", price: 2000, priceMax: 3500 },
+    ],
   },
   {
     id: "elderly",
     name: "Elderly Care",
     shortDescription: "Compassionate, professional care helping your loved ones live with dignity and joy.",
     tagline: "Compassionate care for your loved ones.",
-    image: { src: "/assets/services/elderly-care.webp", alt: "Caregiver with an elderly woman in a wheelchair" },
+    image: { src: "/assets/services/elderly-care.svg", alt: "Illustration of a caregiver bringing tea to an elderly woman in an armchair" },
     priceFrom: false,
     badge: "Coming Soon",
     available: false,
@@ -104,6 +111,13 @@ export function isCareTypeAllowed(
   const care = service?.careTypes?.find((c) => c.id === careTypeId);
   if (!care) return false;
   return !care.planIds || (planId != null && care.planIds.includes(planId));
+}
+
+/** The care type a service + plan starts with (Flexi Care: the plan itself). */
+export function defaultCareType(service: Service | undefined, planId?: string | null): string {
+  if (!service) return "";
+  if (service.planIsCareType) return planId ?? service.plans[0]?.id ?? "";
+  return service.careTypes?.[0]?.id ?? "";
 }
 
 /** Care types available for a plan, e.g. ["Day Nanny", "Live-In Nanny"]. */

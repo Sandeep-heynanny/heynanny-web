@@ -7,9 +7,14 @@ import type { MapLocation, NannyMarkerData } from "@/types/nanny";
 
 export type SearchStage = "finding" | "checking" | "done";
 
+export type GeoCoords = { lat: number; lng: number; accuracy?: number };
+
 type DiscoveryContextValue = {
   location: MapLocation;
   setLocation: (location: MapLocation) => void;
+  /** The customer's GPS position, only if they allowed location access. */
+  coords: GeoCoords | null;
+  setCoords: (coords: GeoCoords | null) => void;
   stage: SearchStage;
   nannies: NannyMarkerData[];
   /** Null until the first search completes (avoids SSR/client mismatch). */
@@ -26,6 +31,7 @@ const STAGE_MS = { finding: 900, checking: 900 } as const;
  */
 export function DiscoveryProvider({ children }: { children: ReactNode }) {
   const [location, setLocationState] = useState<MapLocation>(DEFAULT_LOCATION);
+  const [coords, setCoords] = useState<GeoCoords | null>(null);
   const [stage, setStage] = useState<SearchStage>("finding");
   const [nannyCount, setNannyCount] = useState<number | null>(null);
   const timers = useRef<number[]>([]);
@@ -66,8 +72,8 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
   const nannies = useMemo(() => mockNanniesAround(location), [location]);
 
   const value = useMemo(
-    () => ({ location, setLocation, stage, nannies, nannyCount }),
-    [location, setLocation, stage, nannies, nannyCount],
+    () => ({ location, setLocation, coords, setCoords, stage, nannies, nannyCount }),
+    [location, setLocation, coords, stage, nannies, nannyCount],
   );
 
   return <DiscoveryContext.Provider value={value}>{children}</DiscoveryContext.Provider>;

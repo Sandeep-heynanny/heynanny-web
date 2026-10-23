@@ -69,7 +69,7 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-8 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:justify-between">
-          <p>© 2026 Hey Nanny. All rights reserved.</p>
+          <p>© 2026 HeyNanny, a brand of Evernurture Care Technologies Pvt. Ltd. (CIN U96907KA2026PTC229603). All rights reserved.</p>
           <p>Now serving Bengaluru, Hyderabad and Delhi NCR · Made with care in Bengaluru.</p>
         </div>
       </div>

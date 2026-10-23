@@ -18,6 +18,8 @@ type DrawerProps = {
   className?: string;
   /** Allow swipe/backdrop/Escape dismissal (e.g. false while a payment is processing). */
   dismissible?: boolean;
+  /** Temporarily hide the drawer (keeps state) so a payment popup can show on top. */
+  suspended?: boolean;
 };
 
 const CLOSE_ANIMATION_MS = 220;
@@ -33,7 +35,7 @@ const CLOSE_ANIMATION_MS = 220;
  * velocity to decide close vs. return, and hands that velocity to a spring.
  * Only the handle/header is draggable so it never fights form scrolling.
  */
-export function Drawer({ open, onClose, title, header, hideHeader, side = "right", children, footer, className = "", dismissible = true }: DrawerProps) {
+export function Drawer({ open, onClose, title, header, hideHeader, side = "right", children, footer, className = "", dismissible = true, suspended = false }: DrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const pointerDownOnBackdrop = useRef(false);
@@ -84,6 +86,17 @@ export function Drawer({ open, onClose, title, header, hideHeader, side = "right
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sheet helpers are stable refs
   }, [open]);
+
+  // Step out of the top layer while a third-party popup (Cashfree checkout) is
+  // open: a modal <dialog> sits above everything and makes the rest of the page
+  // inert, which would hide and block that popup. Form state stays mounted.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !open) return;
+    if (suspended && dialog.open) dialog.close();
+    else if (!suspended && !dialog.open) dialog.showModal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reacts to suspend changes
+  }, [suspended]);
 
   // Never leave the page scroll-locked if unmounted while open.
   useEffect(

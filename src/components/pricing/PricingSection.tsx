@@ -1,6 +1,6 @@
 "use client";
 
-import { Baby, BadgeCheck, HeartHandshake, IndianRupee, ShieldCheck } from "lucide-react";
+import { ArrowRight, Baby, BadgeCheck, CalendarClock, HeartHandshake, IndianRupee, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { Reveal } from "@/components/ui/Reveal";
@@ -11,7 +11,7 @@ import { formatRs } from "@/lib/format";
 import { useBooking } from "@/providers/BookingProvider";
 import type { BookableServiceId, Service, ServicePlan } from "@/types/service";
 
-const SERVICE_ICONS: Record<BookableServiceId, typeof Baby> = { "baby-care": Baby, japa: HeartHandshake };
+const SERVICE_ICONS: Record<BookableServiceId, typeof Baby> = { "baby-care": Baby, japa: HeartHandshake, flexi: CalendarClock };
 
 const ASSURANCES = [
   { icon: ShieldCheck, title: "Transparent pricing", body: "No hidden costs" },
@@ -80,7 +80,7 @@ export function PricingSection() {
         </Reveal>
 
         <div className="mt-5 grid gap-4 lg:grid-cols-[1.9fr_1fr]">
-          {BOOKABLE_SERVICES.map((service) => {
+          {BOOKABLE_SERVICES.filter((s) => !s.quoteOnly).map((service) => {
             const Icon = SERVICE_ICONS[service.id];
             return (
               <div key={service.id} className="rounded-[24px] border border-line bg-beige/50 p-4 sm:p-5">
@@ -103,7 +103,7 @@ export function PricingSection() {
                       plan={plan}
                       onBook={() => {
                         track("select_plan", { source: "plan_card", ...planParams(service.id, plan.id) });
-                        openBooking({ serviceId: service.id, planId: plan.id, source: "plan_card" });
+                        openBooking({ serviceId: service.id, source: "plan_card" });
                       }}
                     />
                   ))}
@@ -112,6 +112,55 @@ export function PricingSection() {
             );
           })}
         </div>
+
+        {BOOKABLE_SERVICES.filter((s) => s.quoteOnly).map((service) => {
+          const plan = service.plans[0];
+          if (!plan) return null;
+          const Icon = SERVICE_ICONS[service.id];
+          return (
+            <div
+              key={service.id}
+              className="mt-4 flex flex-col gap-4 rounded-[24px] border border-line bg-beige/50 p-4 sm:p-5 md:flex-row md:items-center md:justify-between"
+            >
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blush text-plum">
+                  <Icon className="size-5" strokeWidth={1.6} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-display text-lg leading-tight text-plum">{service.name}</h3>
+                  <p className="text-xs text-muted">{service.tagline}</p>
+                  <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">{service.shortDescription}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-4 md:justify-end">
+                <div className="md:text-right">
+                  <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-rose-deep">{service.plans.map((p) => p.label.replace(" Nanny", "")).join(", ")} · starting at</p>
+                  <p className="font-display text-[1.45rem] leading-none text-plum">
+                    {formatRs(plan.price, false)}
+                    <span className="ml-1 font-sans text-[0.68rem] text-muted">+ GST / day</span>
+                  </p>
+                  {plan.priceMax && (
+                    <p className="mt-1 text-[0.68rem] text-muted">
+                      {formatRs(plan.price, false)} - {formatRs(plan.priceMax, false)} by distance · confirmed before booking
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    track("select_plan", { source: "plan_card", ...planParams(service.id, plan.id) });
+                    openBooking({ serviceId: service.id, planId: plan.id, source: "plan_card" });
+                  }}
+                  aria-label={`Book ${service.name}, ${plan.label}`}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-plum px-4 py-2 text-xs font-bold text-milk transition hover:bg-plum/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
+                >
+                  Book a day
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
 
         <ul className="mt-4 grid gap-3 rounded-[20px] border border-line bg-paper px-4 py-3 sm:grid-cols-3">
           {ASSURANCES.map(({ icon: Icon, title, body }) => (

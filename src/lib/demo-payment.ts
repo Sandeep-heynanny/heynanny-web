@@ -16,7 +16,7 @@ export async function completeDemoPayment(input: BookingInput, userId: string, f
   const plan = getPlan(service, input.planId);
   if (!service || !plan) throw new Error("Unknown service or plan");
 
-  const price = calculatePrice(plan);
+  const price = calculatePrice(plan, input.couponCode);
   const seq = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
   const year = input.date.slice(0, 4);
   const now = new Date().toISOString();
@@ -40,7 +40,8 @@ export async function completeDemoPayment(input: BookingInput, userId: string, f
     pricing: {
       subtotal: price.serviceFee,
       taxes: price.gst,
-      discount: 0,
+      discount: price.discount,
+      couponCode: price.couponCode,
       totalAmount: price.total,
       currency: "INR",
     },

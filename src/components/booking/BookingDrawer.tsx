@@ -15,7 +15,7 @@ import { PaymentStep } from "@/components/booking/PaymentStep";
 import { Button } from "@/components/ui/Button";
 import { CloseButton, Drawer } from "@/components/ui/Drawer";
 import { FootstepLoader } from "@/components/ui/FootstepLoader";
-import { DEFAULT_SERVICE_ID, getBookableService, getPlan } from "@/config/services";
+import { DEFAULT_SERVICE_ID, defaultCareType, getBookableService, getPlan } from "@/config/services";
 import { bookingSchema, defaultBookingValues, type BookingFormValues, type BookingInput } from "@/lib/booking-schema";
 import {
   abandonBookingSession,
@@ -27,23 +27,17 @@ import {
   startBookingSession,
   track,
 } from "@/lib/analytics";
-import { completeDemoPayment } from "@/lib/demo-payment";
 import { createPendingBooking } from "@/lib/firebase/bookings";
 import { updateProfileContact } from "@/lib/firebase/users";
 import { formatRs } from "@/lib/format";
-import { calculatePrice } from "@/lib/pricing";
+import { PAYMENTS_ENABLED, payWithCashfree } from "@/lib/payments";
+import { priceFor } from "@/lib/pricing";
 import { useAuth } from "@/providers/AuthProvider";
+import { useDiscovery } from "@/providers/DiscoveryProvider";
 import type { OpenRequest } from "@/providers/BookingProvider";
 import type { Booking } from "@/types/booking";
 import type { BookableServiceId } from "@/types/service";
 
-/**
- * Online payment is off until the real checkout is wired up. While false, the last
- * step is "Request booking": the request is saved to Firestore (`bookings`,
- * status "pending") and the team follows up by phone. Set to true to bring back
- * the pay button.
- */
-const PAYMENTS_ENABLED = false;
 
 type Step = "details" | "auth" | "payment" | "processing" | "success";
 
@@ -58,12 +52,13 @@ const stepVariants = {
   exit: (dir: number) => ({ opacity: 0, x: -16 * dir }),
 };
 
-const PROCESSING_COPY = PAYMENTS_ENABLED
+const processingCopy = (paying: boolean) => paying
   ? ["Confirming your payment…", "Securing your booking…", "Preparing your invoice…"]
   : ["Sending your request…", "Saving your details…", "Almost done…"];
 
 export function BookingDrawer({ open, onClose, request }: { open: boolean; onClose: () => void; request: OpenRequest }) {
   const { user, signOut, getRequestUid } = useAuth();
+  const { coords } = useDiscovery();
   const form = useForm<BookingFormValues, unknown, BookingInput>({
     resolver: zodResolver(bookingSchema),
     defaultValues: defaultBookingValues(DEFAULT_SERVICE_ID),
@@ -82,6 +77,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
   const [payError, setPayError] = useState<string | null>(null);
   const [showErrorSummary, setShowErrorSummary] = useState(false);
   const [processingIndex, setProcessingIndex] = useState(0);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const restored = useRef(false);
   const pendingBooking = useRef<{ key: string; id: string } | null>(null);
 
@@ -111,76 +107,101 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
       const next = getBookableService(request.serviceId);
       setValue("serviceId", request.serviceId, { shouldDirty: true });
       setValue("planId", next?.plans[0]?.id ?? "", { shouldDirty: true });
-      setValue("careType", next?.careTypes?.[0]?.id ?? "", { shouldDirty: true });
+      setValue("careType", defaultCareType(next), { shouldDirty: true });
       getValues("children").forEach((c, i) => {
         if (request.serviceId === "japa") setValue(`children.${i}.ageGroup`, "0-6m");
-        else if (!isAgeGroupAllowed(request.serviceId, c.ageGroup)) setValue(`children.${i}.ageGroup`, "");
+        else if (!isAgeGroupAllowed(request.serviceId, c.ageGroup, defaultCareType(next))) setValue(`children.${i}.ageGroup`, "");
       });
     }
     if (request.planId && getPlan(getBookableService(getValues("serviceId")), request.planId)) {
       setValue("planId", request.planId, { shouldDirty: true });
     }
     if (request.nannyId) setValue("preferredNannyId", request.nannyId, { shouldDirty: true });
+    // Location the customer shared on the home page (they can remove it in the form).
+    if (coords && !getValues("location")) setValue("location", coords, { shouldDirty: true });
     // Analytics: booking started, with the service/plan the drawer actually shows.
     startBookingSession(request.source, planParams(getValues("serviceId"), getValues("planId"), getValues("careType")));
     checkFormSections(getValues()); // count sections already filled from a saved draft
-  }, [request, getValues, setValue]);
+  }, [request, getValues, setValue, coords]);
 
   // Rotate processing copy.
   useEffect(() => {
     if (step !== "processing") return;
-    const t = window.setInterval(() => setProcessingIndex((i) => (i + 1) % PROCESSING_COPY.length), 800);
+    const t = window.setInterval(() => setProcessingIndex((i) => (i + 1) % 3), 800);
     return () => window.clearInterval(t);
   }, [step]);
 
   const [serviceId, planId] = useWatch({ control, name: ["serviceId", "planId"] });
   const service = getBookableService(serviceId);
   const plan = getPlan(service, planId);
-  const price = plan ? calculatePrice(plan) : null;
+  const couponCode = useWatch({ control, name: "couponCode" });
+  const price = plan ? priceFor(service, plan, couponCode) : null;
+  // Pay online only when payments are on and the price is fixed (Flexi Care is confirmed by phone).
+  const payOnline = PAYMENTS_ENABLED && !service?.quoteOnly;
+  const PROCESSING_COPY = processingCopy(payOnline);
   const errorCount = Object.keys(formState.errors).filter((k) => k !== "root").length;
 
   const onValid = (data: BookingInput) => {
     track("begin_checkout", planParams(data.serviceId, data.planId, data.careType));
     setValidated(data);
     setShowErrorSummary(false);
-    // Payments off: no sign-in step, go straight to review.
-    setStep(user || !PAYMENTS_ENABLED ? "payment" : "auth");
+    // No sign-in step: requests and payments use a silent (anonymous) account.
+    setStep("payment");
   };
 
+  /** Payments on: save the booking, then pay with Cashfree (amount set by the server). */
   const pay = async () => {
-    if (!validated || !user) return;
+    if (!validated) return;
     setPayError(null);
     setProcessingIndex(0);
     setStep("processing");
-    track("add_payment_info", { ...planParams(validated.serviceId, validated.planId, validated.careType), payment_type: DEMO_PAYMENTS ? "demo" : "razorpay" });
+    const params = planParams(validated.serviceId, validated.planId, validated.careType);
+    track("add_payment_info", { ...params, payment_type: "cashfree" });
 
     // 1) Save the booking as "pending" in Firestore (reused if the payment is retried).
-    const key = `${user.uid}:${JSON.stringify(validated)}`;
-    let bookingId = pendingBooking.current?.key === key ? pendingBooking.current.id : null;
-    if (!bookingId) {
-      try {
-        bookingId = await createPendingBooking(validated, user.uid);
+    let uid: string;
+    let bookingId: string;
+    try {
+      uid = await getRequestUid();
+      const key = `${uid}:${JSON.stringify(validated)}`;
+      if (pendingBooking.current?.key === key) {
+        bookingId = pendingBooking.current.id;
+      } else {
+        bookingId = await createPendingBooking(validated, uid);
         pendingBooking.current = { key, id: bookingId };
-        updateProfileContact(user.uid, { name: validated.name, phone: validated.phone }).catch(() => undefined);
-      } catch {
-        setPayError("We couldn't save your booking. Please check your connection and try again.");
-        track("payment_failed", { ...planParams(validated.serviceId, validated.planId, validated.careType), reason: "booking_save_failed" });
+        if (user) updateProfileContact(user.uid, { name: validated.name, phone: validated.phone }).catch(() => undefined);
+      }
+    } catch {
+      setPayError("We couldn't save your booking. Please check your connection and try again.");
+      track("payment_failed", { ...params, reason: "booking_save_failed" });
+      setStep("payment");
+      return;
+    }
+
+    // 2) Cashfree checkout (popup) + server-side verification.
+    try {
+      const outcome = await payWithCashfree(bookingId, {
+        onCheckoutOpen: () => setCheckoutOpen(true),
+        onCheckoutClose: () => setCheckoutOpen(false),
+      });
+      if (outcome.status === "cancelled" || outcome.status === "failed") {
+        setPayError(outcome.message);
+        track("payment_failed", { ...params, reason: outcome.status });
         setStep("payment");
         return;
       }
-    }
-
-    // 2) Payment. TODO(Phase 3): replace with Razorpay order + server-side verification.
-    try {
-      const booking = await completeDemoPayment(validated, user.uid, bookingId);
+      const paid = outcome.status === "paid";
+      const booking = toRequestedBooking(validated, uid, bookingId, paid ? outcome.amount : price?.total ?? 0, paid);
       pendingBooking.current = null;
-      // Demo payments use `demo_purchase` so fake bookings never count as revenue.
-      track(DEMO_PAYMENTS ? "demo_purchase" : "purchase", {
-        ...planParams(validated.serviceId, validated.planId, validated.careType),
-        transaction_id: booking.id,
-        value: booking.pricing.subtotal,
-        tax: booking.pricing.taxes,
-      });
+      if (paid) {
+        track(DEMO_PAYMENTS ? "demo_purchase" : "purchase", {
+          ...params,
+          transaction_id: booking.id,
+          value: booking.pricing.subtotal - booking.pricing.discount,
+          tax: booking.pricing.taxes,
+          coupon: booking.pricing.couponCode ?? undefined,
+        });
+      }
       completeBookingSession();
       setConfirmed(booking);
       setStep("success");
@@ -197,7 +218,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
       });
     } catch {
       setPayError("Payment failed. Please try again.");
-      track("payment_failed", { ...planParams(validated.serviceId, validated.planId, validated.careType), reason: "payment_error" });
+      track("payment_failed", { ...params, reason: "payment_error" });
       setStep("payment");
     }
   };
@@ -215,9 +236,9 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
       // Only signed-in customers have a users/{uid} profile to update.
       if (user) updateProfileContact(user.uid, { name: validated.name, phone: validated.phone }).catch(() => undefined);
       const total = price?.total ?? 0;
-      track("generate_lead", { ...params, transaction_id: bookingId, value: price?.serviceFee ?? 0, currency: "INR" });
+      track("generate_lead", { ...params, transaction_id: bookingId, value: price ? price.serviceFee - price.discount : 0, currency: "INR", coupon: price?.couponCode ?? undefined });
       completeBookingSession();
-      setConfirmed(toRequestedBooking(validated, uid, bookingId, total));
+      setConfirmed(toRequestedBooking(validated, uid, bookingId, total, false));
       setStep("success");
       clearDraft();
       const v = getValues();
@@ -252,7 +273,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
   };
 
   const title =
-    step === "success" ? (PAYMENTS_ENABLED ? "Booking confirmed" : "Request received") : step === "auth" ? "Sign in to continue" : `Book ${service?.name ?? "a Nanny"}`;
+    step === "success" ? (confirmed?.payment.status === "paid" ? "Booking confirmed" : "Request received") : step === "auth" ? "Sign in to continue" : `Book ${service?.name ?? "a Nanny"}`;
 
   const header = (
     <div className="px-6 pb-3 pt-5">
@@ -268,7 +289,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
           </button>
         )}
         <p aria-hidden="true" className="flex-1 truncate font-display text-[1.45rem] leading-tight text-plum">
-          {step === "success" ? "" : step === "auth" ? "Sign in" : step === "payment" ? (PAYMENTS_ENABLED ? "Payment" : "Review") : `Book ${service?.name ?? "a Nanny"}`}
+          {step === "success" ? "" : step === "auth" ? "Sign in" : step === "payment" ? (payOnline ? "Payment" : "Review") : `Book ${service?.name ?? "a Nanny"}`}
         </p>
         {step !== "processing" && <CloseButton onClick={handleClose} label="Close booking" />}
       </div>
@@ -302,17 +323,17 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
         )}
         <div className="flex items-center justify-between gap-4">
           <div aria-live="polite" aria-atomic="true">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Total</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{service?.quoteOnly ? "Starts at" : "Total"}</p>
             <p className="whitespace-nowrap text-lg font-bold tabular-nums text-plum sm:text-xl">{price ? formatRs(price.total) : "—"}</p>
           </div>
           <Button type="submit" form={BOOKING_FORM_ID} size="lg" arrow className="h-12 px-5 text-[0.95rem] sm:h-14 sm:px-6">
-            {PAYMENTS_ENABLED ? "Proceed to Payment" : "Continue"}
+            {payOnline ? "Proceed to Payment" : "Continue"}
           </Button>
         </div>
       </div>
     );
   } else if (step === "payment" && price) {
-    footer = PAYMENTS_ENABLED ? (
+    footer = payOnline ? (
       <Button size="lg" arrow className="w-full" onClick={pay}>
         Pay {formatRs(price.total)} securely
       </Button>
@@ -325,7 +346,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
 
   return (
     <FormProvider {...form}>
-      <Drawer open={open} onClose={handleClose} title={title} header={header} footer={footer} dismissible={step !== "processing"}>
+      <Drawer open={open} onClose={handleClose} title={title} header={header} footer={footer} dismissible={step !== "processing"} suspended={checkoutOpen}>
         <AnimatePresence mode="wait" initial={false} custom={nav.dir}>
           <motion.div
             key={step}
@@ -347,7 +368,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
               />
             )}
 
-            {step === "payment" && service && plan && price && (user || !PAYMENTS_ENABLED) && (
+            {step === "payment" && service && plan && price && (
               <PaymentStep
                 values={getValues()}
                 service={service}
@@ -355,7 +376,11 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
                 price={price}
                 userEmail={user?.email ?? ""}
                 error={payError}
-                requestOnly={!PAYMENTS_ENABLED}
+                requestOnly={!payOnline}
+                onCouponChange={(code) => {
+                  setValue("couponCode", code ?? "", { shouldDirty: true });
+                  setValidated((v) => (v ? { ...v, couponCode: code ?? undefined } : v));
+                }}
                 onSignOut={async () => {
                   await signOut();
                   setStep("auth");
@@ -374,7 +399,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
             )}
 
             {step === "success" && confirmed && (
-              <BookingSuccess booking={confirmed} onDone={handleClose} requestOnly={!PAYMENTS_ENABLED} />
+              <BookingSuccess booking={confirmed} onDone={handleClose} requestOnly={confirmed.payment.status !== "paid"} />
             )}
           </motion.div>
         </AnimatePresence>
@@ -409,10 +434,10 @@ function clearDraft() {
 }
 
 /** The confirmation-screen shape for a booking request (no payment taken). */
-function toRequestedBooking(input: BookingInput, userId: string, firestoreId: string, total: number): Booking {
+function toRequestedBooking(input: BookingInput, userId: string, firestoreId: string, total: number, paid: boolean): Booking {
   const now = new Date().toISOString();
   const plan = getPlan(getBookableService(input.serviceId), input.planId);
-  const price = plan ? calculatePrice(plan) : null;
+  const price = plan ? priceFor(getBookableService(input.serviceId), plan, input.couponCode) : null;
   return {
     id: `NAN-${input.date.slice(0, 4)}-${firestoreId.slice(0, 6).toUpperCase()}`,
     userId,
@@ -428,10 +453,10 @@ function toRequestedBooking(input: BookingInput, userId: string, firestoreId: st
       address: { line1: input.addressLine1, city: input.city, pincode: input.pincode },
       notes: input.notes,
     },
-    pricing: { subtotal: price?.serviceFee ?? 0, taxes: price?.gst ?? 0, discount: 0, totalAmount: total, currency: "INR" },
-    payment: { provider: "razorpay", status: "pending" },
+    pricing: { subtotal: price?.serviceFee ?? 0, taxes: price?.gst ?? 0, discount: price?.discount ?? 0, couponCode: price?.couponCode ?? null, totalAmount: total, currency: "INR" },
+    payment: { provider: "cashfree", status: paid ? "paid" : "pending" },
     invoice: { emailStatus: "pending", whatsappStatus: "pending" },
-    status: "pending",
+    status: paid ? "confirmed" : "pending",
     createdAt: now,
     updatedAt: now,
   };

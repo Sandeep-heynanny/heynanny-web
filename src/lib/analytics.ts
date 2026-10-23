@@ -27,7 +27,7 @@ import { initAnalytics } from "@/lib/firebase/client";
  * fake bookings never show up as revenue. Switch DEMO_PAYMENTS off when
  * Razorpay is live and it becomes the standard `purchase` event.
  */
-export const DEMO_PAYMENTS = true;
+export const DEMO_PAYMENTS = false;
 
 export type BookingSource =
   | "hero"

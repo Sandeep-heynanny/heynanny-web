@@ -34,8 +34,22 @@ env:
     value: G-S5XVB0BC8G
     availability: [BUILD, RUNTIME]
 
-  # Server-only secrets (Phase 3) go in Cloud Secret Manager, never in this file:
-  #   firebase apphosting:secrets:set RAZORPAY_KEY_SECRET
-  # then reference them here:
-  # - variable: RAZORPAY_KEY_SECRET
-  #   secret: RAZORPAY_KEY_SECRET
+  # ---------------- Payments (Cashfree) ----------------
+  # Turns the "Pay" button on. Set to "false" to go back to booking requests.
+  - variable: NEXT_PUBLIC_PAYMENTS_ENABLED
+    value: "true"
+    availability: [BUILD, RUNTIME]
+  # "sandbox" = Cashfree test keys, no real money. Switch to "production" (and
+  # re-set the two secrets with production keys) when going live.
+  - variable: CASHFREE_ENV
+    value: production
+    availability: [RUNTIME]
+  # Cashfree keys live in Cloud Secret Manager, never in this file. Create them once:
+  #   firebase apphosting:secrets:set CASHFREE_CLIENT_ID
+  #   firebase apphosting:secrets:set CASHFREE_CLIENT_SECRET
+  - variable: CASHFREE_CLIENT_ID
+    secret: CASHFREE_CLIENT_ID
+    availability: [RUNTIME]
+  - variable: CASHFREE_CLIENT_SECRET
+    secret: CASHFREE_CLIENT_SECRET
+    availability: [RUNTIME]

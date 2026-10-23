@@ -1,7 +1,7 @@
 export type ServiceId = "baby-care" | "japa" | "flexi" | "elderly";
 
-/** Services that can currently be booked (Flexi and Elderly Care are "coming soon"). */
-export type BookableServiceId = Exclude<ServiceId, "elderly" | "flexi">;
+/** Services that can currently be booked (Elderly Care is "coming soon"). */
+export type BookableServiceId = Exclude<ServiceId, "elderly">;
 
 export type ServicePlan = {
   id: string;
@@ -11,6 +11,8 @@ export type ServicePlan = {
   /** One-line promise from the price list, shown on plan cards. */
   blurb: string;
   price: number; // INR, EXCLUSIVE of GST
+  /** Upper end when the price varies (e.g. Flexi Care by distance). */
+  priceMax?: number;
 };
 
 export type CareTypeOption = {
@@ -38,4 +40,13 @@ export type Service = {
   planLabel: string;
   /** Optional care-type preference picker (Baby Care). Doesn't change the price. */
   careTypes?: CareTypeOption[];
+  /**
+   * Price depends on distance/location, so it's confirmed by the team before
+   * booking: always booked as a request, never paid online.
+   */
+  quoteOnly?: boolean;
+  /** Short note under the price for quote-only services. */
+  priceNote?: string;
+  /** Each plan is a type of care (Flexi Care: Day / Live-In / Japa); careType = planId. */
+  planIsCareType?: boolean;
 };

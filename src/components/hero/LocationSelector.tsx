@@ -1,19 +1,21 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, MapPin, Search } from "lucide-react";
+import { ChevronDown, Crosshair, LoaderCircle, MapPin, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { LOCATIONS } from "@/config/nannies";
+import { areaForCoords, LOCATIONS } from "@/config/nannies";
 import { useDiscovery } from "@/providers/DiscoveryProvider";
 
 /**
- * Location pill + searchable area list. There is intentionally no
- * "use my current location" option. Suggestions are a static list for now;
- * swap `LOCATIONS` for a maps-provider autocomplete later.
+ * Location pill + searchable area list, with an optional "Use my current
+ * location" (browser permission). The GPS position is kept in DiscoveryProvider
+ * and attached to the booking. Suggestions are a static list for now.
  */
 export function LocationSelector({ compact = false }: { compact?: boolean }) {
-  const { location, setLocation } = useDiscovery();
+  const { location, setLocation, setCoords } = useDiscovery();
+  const [geo, setGeo] = useState<"idle" | "locating" | "denied" | "error">("idle");
+
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -45,10 +47,34 @@ export function LocationSelector({ compact = false }: { compact?: boolean }) {
     if (restoreFocus) buttonRef.current?.focus();
   };
 
+  const useMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeo("error");
+      return;
+    }
+    setGeo("locating");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const c = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Math.round(pos.coords.accuracy),
+        };
+        setCoords(c);
+        setLocation(areaForCoords(c));
+        setGeo("idle");
+        close();
+      },
+      (err) => setGeo(err.code === err.PERMISSION_DENIED ? "denied" : "error"),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  };
+
   const choose = (index: number) => {
     const next = results[index];
     if (!next) return;
     setLocation(next);
+    setCoords(null); // a picked area replaces the GPS position
     close();
   };
 
@@ -118,6 +144,26 @@ export function LocationSelector({ compact = false }: { compact?: boolean }) {
                 className="h-11 w-full rounded-2xl border border-line bg-white pl-10 pr-3 text-[0.95rem] text-ink placeholder:text-muted/70 focus:border-rose focus:outline-none focus:ring-4 focus:ring-blush"
               />
             </div>
+            <button
+              type="button"
+              onClick={useMyLocation}
+              disabled={geo === "locating"}
+              className="mt-2 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-plum transition hover:bg-blush/60 focus-visible:outline-2 focus-visible:outline-plum disabled:opacity-70"
+            >
+              {geo === "locating" ? (
+                <LoaderCircle className="size-4 animate-spin text-rose-deep" aria-hidden="true" />
+              ) : (
+                <Crosshair className="size-4 text-rose-deep" aria-hidden="true" />
+              )}
+              {geo === "locating" ? "Getting your location…" : "Use my current location"}
+            </button>
+            {(geo === "denied" || geo === "error") && (
+              <p role="status" className="px-3 pb-1 text-xs text-muted">
+                {geo === "denied"
+                  ? "Location permission wasn't given. Pick your area below instead."
+                  : "Couldn't get your location. Pick your area below instead."}
+              </p>
+            )}
             <p className="px-2 pb-1 pt-3 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-muted">Popular areas</p>
             <ul id={listId} role="listbox" aria-label="Areas" className="max-h-64 overflow-y-auto">
               {results.length === 0 && <li className="px-3 py-3 text-sm text-muted">No areas match “{query}”.</li>}

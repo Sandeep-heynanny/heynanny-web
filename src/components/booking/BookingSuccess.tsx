@@ -53,7 +53,7 @@ export function BookingSuccess({
         <Row label="Start date" value={formatDate(d.date)} />
         <Row label="Time" value={formatTime(d.startTime)} />
         <Row
-          label={requestOnly ? "Estimated total" : "Amount Paid"}
+          label={requestOnly ? (service?.quoteOnly ? "Starting price" : "Estimated total") : "Amount Paid"}
           value={<span className="font-bold">{formatRs(booking.pricing.totalAmount)}</span>}
         />
       </dl>
@@ -63,13 +63,14 @@ export function BookingSuccess({
           <li className="flex gap-2">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
             <span>
-              Invoice sent to <span className="font-semibold text-plum">{booking.customer.email}</span>
+              Payment received. Your GST invoice will be emailed to{" "}
+              <span className="font-semibold text-plum">{booking.customer.email}</span>
             </span>
           </li>
           <li className="flex gap-2">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
             <span>
-              Invoice sent to WhatsApp <span className="font-semibold text-plum">{formatPhone(booking.customer.phone)}</span>
+              Our team will call you on <span className="font-semibold text-plum">{formatPhone(booking.customer.phone)}</span> to set up nanny interviews
             </span>
           </li>
         </ul>

@@ -6,11 +6,12 @@ import { useEffect, type ReactNode } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 import { PriceDetails, TrustChecks } from "@/components/booking/BookingSummary";
+import { LocationShare } from "@/components/booking/LocationShare";
 import { ServiceSelector } from "@/components/booking/ServiceSelector";
 import { FormField, fieldA11y, inputClasses, textareaClasses } from "@/components/ui/FormField";
 import { ageGroupsFor, isAgeGroupAllowed } from "@/config/content";
 import { MOCK_NANNIES } from "@/config/nannies";
-import { getBookableService, getPlan, isCareTypeAllowed } from "@/config/services";
+import { defaultCareType, getBookableService, getPlan, isCareTypeAllowed } from "@/config/services";
 import {
   BOOKING_WINDOW_DAYS,
   EMPTY_CHILD,
@@ -21,7 +22,7 @@ import {
 } from "@/lib/booking-schema";
 import { addDaysISO, formatRs, formatTime, todayISO } from "@/lib/format";
 import { checkFormSections, planParams, track, updateBookingContext } from "@/lib/analytics";
-import { calculatePrice } from "@/lib/pricing";
+import { priceFor } from "@/lib/pricing";
 import type { BookableServiceId } from "@/types/service";
 
 export const BOOKING_FORM_ID = "booking-form";
@@ -30,10 +31,10 @@ const selectClasses = `${inputClasses} select-chevron`;
 
 export function useSelectedPlan() {
   const { control } = useFormContext<BookingFormValues, unknown, BookingInput>();
-  const [serviceId, planId] = useWatch({ control, name: ["serviceId", "planId"] });
+  const [serviceId, planId, couponCode] = useWatch({ control, name: ["serviceId", "planId", "couponCode"] });
   const service = getBookableService(serviceId);
   const plan = getPlan(service, planId);
-  return { service, plan, price: plan ? calculatePrice(plan) : null };
+  return { service, plan, price: plan ? priceFor(service, plan, couponCode) : null };
 }
 
 export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFormElement>) => void }) {
@@ -53,7 +54,15 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
   const { service, plan, price } = useSelectedPlan();
   const preferredNanny = MOCK_NANNIES.find((n) => n.id === preferredNannyId);
   const today = todayISO();
-  const isJapa = serviceId === "japa";
+  // Flexi Care: the chosen plan IS the type of care (Day / Live-In / Japa).
+  const careForAge = service?.planIsCareType ? planId : careType;
+  const isJapa = serviceId === "japa" || careForAge === "japa";
+
+  useEffect(() => {
+    if (service?.planIsCareType && planId && careType !== planId) {
+      setValue("careType", planId, { shouldDirty: true });
+    }
+  }, [service, planId, careType, setValue]);
 
   // If the chosen plan doesn't allow the current care type (e.g. Live-In on a
   // 1-month plan), fall back to the first care type the plan does allow.
@@ -62,6 +71,18 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
     const fallback = service.careTypes.find((c) => isCareTypeAllowed(service, c.id, planId));
     if (fallback) setValue("careType", fallback.id, { shouldDirty: true, shouldValidate: true });
   }, [service, careType, planId, setValue]);
+
+  // Clear a child's age if it isn't offered for the chosen care type (e.g. 2 - 6 months → Day Nanny);
+  // when only one age fits (Japa), pick it.
+  useEffect(() => {
+    const groups = ageGroupsFor(serviceId, careForAge);
+    (getValues("children") ?? []).forEach((c, i) => {
+      if (!isAgeGroupAllowed(serviceId, c.ageGroup, careForAge)) {
+        const only = groups.length === 1 ? groups[0]!.id : "";
+        if (c.ageGroup !== only) setValue(`children.${i}.ageGroup`, only, { shouldDirty: true });
+      }
+    });
+  }, [serviceId, careForAge, getValues, setValue]);
 
   // Analytics: keep the booking context current and log each form section once
   // it becomes complete (no personal data is sent — only which section).
@@ -86,10 +107,10 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
     track("select_plan", { source: "booking_form", ...planParams(id, next?.plans[0]?.id) });
     setValue("serviceId", id, { shouldDirty: true, shouldValidate: false });
     setValue("planId", next?.plans[0]?.id ?? "", { shouldDirty: true });
-    setValue("careType", next?.careTypes?.[0]?.id ?? "", { shouldDirty: true });
+    setValue("careType", defaultCareType(next), { shouldDirty: true });
     getValues("children").forEach((c, i) => {
       if (id === "japa") setValue(`children.${i}.ageGroup`, "0-6m", { shouldDirty: true });
-      else if (!isAgeGroupAllowed(id, c.ageGroup)) setValue(`children.${i}.ageGroup`, "", { shouldDirty: true });
+      else if (!isAgeGroupAllowed(id, c.ageGroup, defaultCareType(next))) setValue(`children.${i}.ageGroup`, "", { shouldDirty: true });
     });
   };
 
@@ -134,13 +155,40 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="block text-sm font-bold text-plum">{formatRs(p.price, false)}</span>
+                    <span className="block text-sm font-bold text-plum">
+                      {formatRs(p.price, false)}
+                      {p.priceMax ? ` - ${formatRs(p.priceMax, false)}` : ""}
+                    </span>
                     <span className="block text-[0.68rem] text-muted">+ 18% GST</span>
                   </span>
                 </label>
               );
             })}
           </div>
+          {service.quoteOnly && (
+            <label
+              className={`mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border bg-blush/40 p-3.5 text-xs leading-relaxed text-plum ${
+                errors.priceAck ? "border-red-400" : "border-rose/40"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 shrink-0 accent-plum"
+                aria-invalid={Boolean(errors.priceAck)}
+                aria-describedby={errors.priceAck ? "price-ack-error" : undefined}
+                {...register("priceAck")}
+              />
+              <span>
+                <span className="block font-bold">The price may differ based on distance</span>
+                {service.priceNote} I understand HeyNanny will confirm the final price with me before booking.
+              </span>
+            </label>
+          )}
+          {errors.priceAck && (
+            <p id="price-ack-error" role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+              {errors.priceAck.message}
+            </p>
+          )}
           {errors.planId && (
             <p id="plan-error" className="mt-1.5 text-xs font-medium text-red-700">
               {errors.planId.message}
@@ -219,11 +267,11 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
             key={field.id}
             name={`child-${i}-age`}
             legend={fields.length > 1 ? `Child ${i + 1} age` : "Child's age"}
-            options={ageGroupsFor(serviceId).map((g) => ({ value: g.id, label: g.label }))}
+            options={ageGroupsFor(serviceId, careForAge).map((g) => ({ value: g.id, label: g.label }))}
             value={children?.[i]?.ageGroup ?? ""}
             onChange={(v) => setValue(`children.${i}.ageGroup`, v, { shouldDirty: true, shouldValidate: true })}
             error={errors.children?.[i]?.ageGroup?.message}
-            hint={i === 0 ? (isJapa ? "Japa care is for newborns up to 6 months." : "For babies under 2 months, choose Japa Care.") : undefined}
+            hint={i === 0 ? (isJapa ? "Japa care is for newborns up to 6 months." : careForAge === "day" ? "Day Nanny is for babies from 3 months. For younger babies, choose Japa Care." : "For babies under 2 months, choose Japa Care.") : undefined}
           />
         ))}
       </Section>
@@ -264,6 +312,7 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
             <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="560034" className={inputClasses} {...fieldA11y("pincode", errors.pincode?.message)} {...register("pincode")} />
           </FormField>
         </div>
+        <LocationShare />
       </Section>
 
       <FormField id="notes" label="Additional notes" optional error={errors.notes?.message}>
@@ -288,7 +337,7 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
         </div>
       )}
 
-      <PriceDetails price={price} planLabel={plan?.label} />
+      <PriceDetails price={price} planLabel={plan?.label} quoteOnly={service?.quoteOnly} />
       <TrustChecks />
     </form>
   );

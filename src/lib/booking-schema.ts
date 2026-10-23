@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { CHILD_AGE_GROUPS, isAgeGroupAllowed } from "@/config/content";
-import { getBookableService, getPlan, isCareTypeAllowed } from "@/config/services";
+import { getCouponRate, normalizeCoupon } from "@/config/coupons";
+import { defaultCareType, getBookableService, getPlan, isCareTypeAllowed } from "@/config/services";
 import { addDaysISO, todayISO } from "@/lib/format";
 import type { ChildAgeGroup } from "@/types/booking";
 import type { BookableServiceId } from "@/types/service";
@@ -75,8 +76,27 @@ export function createBookingSchema(now: () => Date = () => new Date()) {
 
       notes: optionalText(500, "Keep notes under 500 characters"),
       preferredNannyId: z.string().optional(),
+      /** Optional GPS location the customer chose to share (browser permission). */
+      location: z
+        .object({
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+          accuracy: z.number().nonnegative().optional(),
+        })
+        .optional(),
+      /** Flexi Care: customer accepted that the price depends on distance. */
+      priceAck: z.boolean().optional(),
+      couponCode: z
+        .string()
+        .optional()
+        .transform((v) => normalizeCoupon(v) || undefined)
+        .refine((v) => !v || getCouponRate(v) !== null, "This coupon code isn't valid"),
     })
     .superRefine((v, ctx) => {
+      const svc = getBookableService(v.serviceId);
+      if (svc?.quoteOnly && !v.priceAck) {
+        ctx.addIssue({ code: "custom", path: ["priceAck"], message: "Please confirm you understand the price may vary" });
+      }
       const service = getBookableService(v.serviceId);
       if (!service) return;
 
@@ -97,15 +117,18 @@ export function createBookingSchema(now: () => Date = () => new Date()) {
         }
       }
 
+      const careForAge = service.planIsCareType ? v.planId : v.careType;
       v.children.forEach((child, i) => {
-        if (child.ageGroup && !isAgeGroupAllowed(service.id, child.ageGroup)) {
+        if (child.ageGroup && !isAgeGroupAllowed(service.id, child.ageGroup, careForAge)) {
           ctx.addIssue({
             code: "custom",
             path: ["children", i, "ageGroup"],
             message:
-              service.id === "japa"
+              service.id === "japa" || careForAge === "japa"
                 ? "Japa care is for newborns (0 - 6 months)"
-                : "Baby Care is for children from 2 months. For newborns, choose Japa Care.",
+                : careForAge === "day"
+                  ? "Day Nanny is for children from 3 months. For newborns, choose Japa Care."
+                  : "Baby Care is for children from 2 months. For newborns, choose Japa Care.",
           });
         }
       });
@@ -126,7 +149,7 @@ export function defaultBookingValues(serviceId: BookableServiceId): BookingFormV
     planId: service?.plans[0]?.id ?? "",
     date: "",
     startTime: "09:00",
-    careType: service?.careTypes?.[0]?.id ?? "",
+    careType: defaultCareType(service),
     children: [serviceId === "japa" ? { ageGroup: "0-6m" } : EMPTY_CHILD],
     name: "",
     phone: "",

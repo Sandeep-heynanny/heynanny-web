@@ -3,7 +3,7 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { getBookableService, getPlan } from "@/config/services";
 import type { BookingInput } from "@/lib/booking-schema";
 import { firestore } from "@/lib/firebase/client";
-import { calculatePrice } from "@/lib/pricing";
+import { priceFor } from "@/lib/pricing";
 import { getLeadSource } from "@/lib/analytics";
 
 /**
@@ -20,7 +20,7 @@ export async function createPendingBooking(input: BookingInput, userId: string):
   const service = getBookableService(input.serviceId);
   const plan = getPlan(service, input.planId);
   if (!service || !plan) throw new Error("Unknown service or plan");
-  const price = calculatePrice(plan);
+  const price = priceFor(service, plan, input.couponCode);
 
   const ref = await addDoc(collection(firestore(), "bookings"), {
     userId,
@@ -33,19 +33,22 @@ export async function createPendingBooking(input: BookingInput, userId: string):
     bookingDetails: {
       date: input.date,
       startTime: input.startTime,
-      careType: input.careType || null,
+      careType: (service.planIsCareType ? plan.id : input.careType) || null,
       children: input.children,
       address: { line1: input.addressLine1, city: input.city, pincode: input.pincode },
+      // Only present if the customer allowed location access.
+      location: input.location ?? null,
       notes: input.notes ?? null,
     },
     pricing: {
       subtotal: price.serviceFee,
       taxes: price.gst,
-      discount: 0,
+      discount: price.discount,
+      couponCode: price.couponCode,
       totalAmount: price.total,
       currency: "INR",
     },
-    payment: { provider: "razorpay", status: "pending" },
+    payment: { provider: "cashfree", status: "pending" },
     invoice: { emailStatus: "pending", whatsappStatus: "pending" },
     status: "pending",
     createdAt: serverTimestamp(),

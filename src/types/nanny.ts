@@ -24,4 +24,7 @@ export type MapLocation = {
   x: number;
   y: number;
   zoom: number;
+  /** Real-world position of the area (for "use my current location"). */
+  lat?: number;
+  lng?: number;
 };

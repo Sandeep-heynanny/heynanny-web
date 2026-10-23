@@ -63,7 +63,7 @@ export const CAREGIVER_BENEFITS = [
 ] as const;
 
 /** TODO: replace with a real careers form or address. */
-export const CAREGIVER_APPLY_HREF = "mailto:hello@heynanny.in?subject=Caregiver%20application";
+export const CAREGIVER_APPLY_HREF = "mailto:help@heynanny.in?subject=Caregiver%20application";
 
 /**
  * PLACEHOLDER testimonials from the design. Replace with real, consented
@@ -101,7 +101,7 @@ export const FAQS = [
   },
   {
     q: "What plans do you offer?",
-    a: "Baby Care: Hello (1 month) Rs. 7,999, Together (3 months) Rs. 9,999, Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999. Baby Care is for children from 2 months. Day Nanny is available on every Baby Care plan; Live-In Nanny on the Family and Forever plans. Japa Care for new mothers and newborns: Comfort (3 months) Rs. 16,999 and Complete (6 months) Rs. 24,999.",
+    a: "Baby Care: Hello (1 month) Rs. 7,999, Together (3 months) Rs. 9,999, Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999. Baby Care is for children from 3 months with a Day Nanny, or from 2 months with a Live-In Nanny. Day Nanny is available on every Baby Care plan; Live-In Nanny on the Family and Forever plans. Japa Care for new mothers and newborns: Comfort (3 months) Rs. 16,999 and Complete (6 months) Rs. 24,999. Flexi Care (one day of Day, Live-In or Japa care): Rs. 2,000 - 3,500 + GST depending on distance, confirmed before booking.",
   },
   {
     q: "Are prices inclusive of GST?",
@@ -120,8 +120,12 @@ export const FAQS = [
     a: "Our support doesn't end at joining. Contact our team and we'll arrange a quick replacement, as per your plan's policy.",
   },
   {
-    q: "Is Flexi Care or Elderly Care available?",
-    a: "Not yet. Flexi Care (short-term and urgent support) and Elderly Care are coming soon. We'll announce them on this page.",
+    q: "What is Flexi Care?",
+    a: "Flexi Care is single-day childcare when you need a helping hand for just one day, with no long-term plan. Choose a Day Nanny, Live-In Nanny or Japa Nanny for the day. It starts at Rs. 2,000 + GST per day and ranges from Rs. 2,000 to Rs. 3,500 + GST depending on distance and service location. Request a day online and our team confirms the final price with you before booking.",
+  },
+  {
+    q: "Is Elderly Care available?",
+    a: "Not yet. Elderly Care is coming soon. We'll announce it on this page.",
   },
   {
     q: "Which cities do you serve?",
@@ -129,7 +133,7 @@ export const FAQS = [
   },
   {
     q: "How does payment work?",
-    a: "Payments are processed securely by Razorpay using UPI, cards or net banking. We never store your card details, and an invoice is sent to your email and WhatsApp once payment is confirmed.",
+    a: "Payments are processed securely by Cashfree using UPI, cards or net banking. We never see or store your card details. Prices include 18% GST, and a GST invoice is emailed to you once payment is confirmed.",
   },
 ] as const;
 
@@ -137,10 +141,10 @@ export const FOOTER_COLUMNS = [
   {
     title: "Services",
     links: [
-      { label: "Baby Care", href: "#plans" },
-      { label: "Japa Care", href: "#plans" },
-      { label: "Flexi Care — Coming Soon", href: "#services" },
-      { label: "Elderly Care — Coming Soon", href: "#services" },
+      { label: "Baby Care", href: "/#plans" },
+      { label: "Japa Care", href: "/#plans" },
+      { label: "Flexi Care", href: "/#plans" },
+      { label: "Elderly Care — Coming Soon", href: "/#services" },
     ],
   },
   {
@@ -148,41 +152,53 @@ export const FOOTER_COLUMNS = [
     // TODO: point to real pages once they exist.
     links: [
       { label: "About Us", href: "#" },
-      { label: "Safety", href: "#safety" },
-      { label: "Become a caregiver", href: "#caregivers" },
+      { label: "Safety", href: "/#safety" },
+      { label: "Become a caregiver", href: "/#caregivers" },
       { label: "Blog", href: "#" },
     ],
   },
   {
     title: "Support",
     links: [
-      { label: "Help Center", href: "#faq" },
-      { label: "Contact Us", href: "mailto:hello@heynanny.in" },
-      { label: "FAQ", href: "#faq" },
-      { label: "Terms", href: "#" },
-      { label: "Privacy", href: "#" },
+      { label: "Help Center", href: "/#faq" },
+      { label: "Contact Us", href: "mailto:help@heynanny.in" },
+      { label: "FAQ", href: "/#faq" },
+      { label: "Terms & Conditions", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy-policy" },
+      { label: "Refund & Cancellation", href: "/refund-policy" },
     ],
   },
 ] as const;
 
 /**
  * Child age groups, per service. Japa covers newborns from birth; Baby Care
- * (Day / Part-Time and Live-In nanny) starts at 2 months, so newborn families
- * are steered to Japa Care instead of booking a part-time nanny for japa work.
+ * starts at 2 months for Live-In and 3 months for Day (Part-Time) Nanny, so
+ * newborn families are steered to Japa Care instead of booking a part-time
+ * nanny for japa work. `careTypes` limits a group to those Baby Care care types.
  */
 export const CHILD_AGE_GROUPS = [
-  { id: "0-6m", label: "0 - 6 months", services: ["japa"] },
-  { id: "2-6m", label: "2 - 6 months", services: ["baby-care"] },
-  { id: "6m-2y", label: "6 months - 2 years", services: ["baby-care"] },
-  { id: "2y+", label: "2+ years", services: ["baby-care"] },
+  { id: "0-6m", label: "0 - 6 months", services: ["japa", "flexi"], careTypes: ["japa"] },
+  { id: "2-6m", label: "2 - 6 months", services: ["baby-care", "flexi"], careTypes: ["live-in"] },
+  { id: "3-6m", label: "3 - 6 months", services: ["baby-care", "flexi"], careTypes: ["day"] },
+  { id: "6m-2y", label: "6 months - 2 years", services: ["baby-care", "flexi"], careTypes: ["day", "live-in"] },
+  { id: "2y+", label: "2+ years", services: ["baby-care", "flexi"], careTypes: ["day", "live-in"] },
 ] as const;
 
-export function ageGroupsFor(serviceId: string | undefined | null) {
-  return CHILD_AGE_GROUPS.filter((g) => (g.services as readonly string[]).includes(serviceId ?? ""));
+export function ageGroupsFor(serviceId: string | undefined | null, careType?: string | null) {
+  return CHILD_AGE_GROUPS.filter((g) => {
+    if (!(g.services as readonly string[]).includes(serviceId ?? "")) return false;
+    // Care-type limits apply where the customer picks a care type (Baby Care, Flexi Care).
+    const limit = (serviceId === "baby-care" || serviceId === "flexi") ? (g.careTypes as readonly string[]) : undefined;
+    return !limit || limit.includes(careType ?? "");
+  });
 }
 
-export function isAgeGroupAllowed(serviceId: string | undefined | null, ageGroup: string | undefined | null) {
-  return ageGroupsFor(serviceId).some((g) => g.id === ageGroup);
+export function isAgeGroupAllowed(
+  serviceId: string | undefined | null,
+  ageGroup: string | undefined | null,
+  careType?: string | null,
+) {
+  return ageGroupsFor(serviceId, careType).some((g) => g.id === ageGroup);
 }
 
 /** Caregiver training modules, from the slides used in the training session (photos in public/assets/training). */
@@ -235,43 +251,85 @@ export const SCOPE_OF_WORK = [
     id: "japa",
     icon: "japa",
     title: "Japa Nanny",
-    subtitle: "Care for the new mother and newborn (0 - 6 months)",
+    subtitle: "Specialised care for new mothers and newborns (0 - 6 months)",
     included: [
-      "Newborn bathing, oil massage and gentle grooming",
-      "Feeding support: breastfeeding positions, burping, bottle prep and sterilising",
-      "Diaper changes, hygiene and nappy-rash care",
-      "Swaddling and settling baby into a healthy sleep routine",
-      "Postpartum massage and help with the mother's bathing and rest",
-      "Washing and folding baby's and mother's clothes",
-      "Keeping the baby's room, cot and feeding items clean",
-      "Tracking feeds, sleep and diapers and sharing updates with you",
+      "Newborn bathing, gentle oil massage and grooming",
+      "Feeding support, including breastfeeding positions, burping and bottle sterilisation",
+      "Diaper changes, hygiene and prevention of diaper rashes",
+      "Swaddling and helping establish a safe, comfortable sleep routine",
+      "Postpartum support, including gentle massage and assistance with the mother's rest and recovery",
+      "Washing and folding the baby's and mother's clothes",
+      "Keeping the baby's room, cot and feeding essentials clean",
+      "Monitoring feeding, sleeping and diaper routines and sharing daily updates",
+      "Supporting the mother with newborn handling and basic baby care guidance",
     ],
     excluded: [
-      "Cooking for the family or general house cleaning",
-      "Medical or nursing procedures (medicines only as prescribed)",
-      "Care of other children or elders in the home",
+      "Cooking for the family or general household cleaning",
+      "Medical treatments, injections or nursing procedures",
+      "Care of other children or elderly family members",
+      "Heavy household work, laundry for the entire family or grocery shopping",
+      "Administering medicines without appropriate parental authorisation and instructions",
     ],
   },
   {
-    id: "part-time",
-    icon: "part-time",
-    title: "Part-Time Nanny",
-    subtitle: "Day care at home for children from 2 months, during agreed hours",
+    id: "live-in",
+    icon: "live-in",
+    title: "Live-In Nanny",
+    subtitle: "Dedicated childcare support while residing in your home (24-hour live-in arrangement)",
     included: [
-      "Feeding meals and snacks on your child's schedule",
-      "Bathing, dressing, diapering and potty training",
-      "Nap time and following your daily routine",
-      "Age-appropriate play, reading, rhymes and activities",
-      "Supervised outdoor time at your park or play area",
-      "Keeping the child's room, toys and feeding items tidy",
+      "Feeding the child according to the parents' instructions and daily schedule",
+      "Bathing, dressing, diaper changes and personal hygiene",
+      "Supporting daytime naps, bedtime routines and overnight childcare needs",
+      "Preparing simple meals and snacks specifically for the child",
+      "Engaging the child in age-appropriate play, storytelling and learning activities",
       "Washing and folding the child's clothes",
-      "Daily updates on meals, naps and activities",
+      "Keeping the child's room, toys, bottles and feeding essentials clean",
+      "Accompanying the child for walks and outdoor activities with parental approval",
+      "Supporting the child's daily routine, including meals, sleep and activities",
+      "Sharing regular updates about the child's well-being and development",
     ],
     excluded: [
-      "Cooking for the family or general house cleaning",
-      "Medical or nursing procedures (medicines only as prescribed)",
-      "Care of other children or elders in the home",
-      "Staying beyond the agreed hours without prior notice",
+      "Cooking for the entire family or general household cleaning",
+      "Deep cleaning, mopping, dishwashing or other domestic chores",
+      "Care of additional children or elderly family members unless specifically agreed",
+      "Medical or nursing procedures",
+      "Continuous work without adequate sleep, meals and rest breaks",
+      "Travelling outside the agreed location without prior discussion",
     ],
   },
+  {
+    id: "day",
+    icon: "day",
+    title: "Day Nanny",
+    subtitle: "Reliable childcare at home during your selected daytime working hours",
+    included: [
+      "Feeding meals, milk and snacks according to the child's schedule",
+      "Bathing, dressing, diaper changes and potty-training assistance",
+      "Managing nap times and following the child's daily routine",
+      "Preparing simple meals and snacks specifically for the child",
+      "Engaging the child in age-appropriate games, reading, rhymes and activities",
+      "Supervising indoor and outdoor play in approved areas",
+      "Washing and folding the child's clothes",
+      "Keeping the child's room, toys and feeding items tidy",
+      "Supporting early learning, basic communication and daily habits",
+      "Providing daily updates on meals, naps, activities and overall well-being",
+    ],
+    excluded: [
+      "Cooking for the family or general household cleaning",
+      "Washing clothes or utensils for the entire household",
+      "Care of other children or elderly family members unless specifically agreed",
+      "Medical treatments or nursing procedures",
+      "Staying beyond the agreed working hours without prior approval",
+      "Overnight childcare unless separately arranged",
+    ],
+  },
+] as const;
+
+/** "Important information" notes shown under the scope-of-work cards. */
+export const SCOPE_NOTES = [
+  { title: "Childcare first", body: "All nanny responsibilities primarily focus on the child's safety, hygiene, comfort and development." },
+  { title: "Working arrangements", body: "Day Nannies work during agreed shifts, while Live-In Nannies reside with the family and require appropriate rest and sleeping arrangements." },
+  { title: "Additional responsibilities", body: "Any work outside the agreed scope must be discussed and approved beforehand and may involve additional salary." },
+  { title: "Safety", body: "All care must follow age-appropriate safety practices and the parents' instructions. Medical concerns must be referred to qualified healthcare professionals." },
+  { title: "Individual requirements", body: "Specific responsibilities may vary depending on the child's age, family's needs and the mutually agreed job description." },
 ] as const;
