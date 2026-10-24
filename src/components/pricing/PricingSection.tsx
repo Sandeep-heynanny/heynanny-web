@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Baby, BadgeCheck, CalendarClock, HeartHandshake, IndianRupee, ShieldCheck } from "lucide-react";
+import { WhatsAppButton } from "@/components/whatsapp/WhatsAppButton";
+import { ArrowRight, Baby, BadgeCheck, CalendarClock, HeartHandshake, IndianRupee, MoonStar, ShieldCheck } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { Reveal } from "@/components/ui/Reveal";
@@ -11,7 +12,7 @@ import { formatRs } from "@/lib/format";
 import { useBooking } from "@/providers/BookingProvider";
 import type { BookableServiceId, Service, ServicePlan } from "@/types/service";
 
-const SERVICE_ICONS: Record<BookableServiceId, typeof Baby> = { "baby-care": Baby, japa: HeartHandshake, flexi: CalendarClock };
+const SERVICE_ICONS: Record<BookableServiceId, typeof Baby> = { "live-in": MoonStar, "day-nanny": Baby, japa: HeartHandshake, flexi: CalendarClock };
 
 const ASSURANCES = [
   { icon: ShieldCheck, title: "Transparent pricing", body: "No hidden costs" },
@@ -79,7 +80,7 @@ export function PricingSection() {
           />
         </Reveal>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-[1.9fr_1fr]">
+        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {BOOKABLE_SERVICES.filter((s) => !s.quoteOnly).map((service) => {
             const Icon = SERVICE_ICONS[service.id];
             return (
@@ -94,7 +95,7 @@ export function PricingSection() {
                   </div>
                 </div>
                 <ul
-                  className={`mt-4 grid gap-2.5 ${service.plans.length > 2 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2"}`}
+                  className="mt-4 grid grid-cols-2 gap-2.5"
                 >
                   {service.plans.map((plan) => (
                     <PlanCard
@@ -175,6 +176,10 @@ export function PricingSection() {
             </li>
           ))}
         </ul>
+        <div className="mt-4 flex flex-col items-center justify-center gap-3 text-center sm:flex-row">
+          <p className="text-sm text-muted">Not sure which plan suits your family?</p>
+          <WhatsAppButton from="pricing" size="sm" label="Ask us on WhatsApp" />
+        </div>
       </div>
     </section>
   );

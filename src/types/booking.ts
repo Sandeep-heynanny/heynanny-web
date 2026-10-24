@@ -1,4 +1,4 @@
-import type { BookableServiceId } from "@/types/service";
+import type { BookableServiceId, StoredServiceId } from "@/types/service";
 
 /**
  * `Booking` mirrors the Firestore document shape planned for the backend
@@ -34,7 +34,7 @@ export type Booking = {
     phone: string;
   };
 
-  serviceId: BookableServiceId;
+  serviceId: BookableServiceId | StoredServiceId;
   planId: string;
   nannyId?: string;
   /** Marketing channel from the ?lead= link, e.g. "instagram". */

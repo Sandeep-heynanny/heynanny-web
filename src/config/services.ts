@@ -1,4 +1,4 @@
-import type { BookableServiceId, Service, ServiceId } from "@/types/service";
+import type { BookableServiceId, Service, ServiceId, StoredServiceId } from "@/types/service";
 
 /**
  * Service catalogue. ORDER MATTERS: this is the order shown on the site.
@@ -12,26 +12,40 @@ export const GST_RATE = 0.18;
 
 export const SERVICES: readonly Service[] = [
   {
-    id: "baby-care",
-    name: "Baby Care",
-    shortDescription: "Reliable and loving care for your little one, so you can focus on what matters most.",
-    tagline: "Reliable care for your little one, at every step.",
-    // PLACEHOLDER illustration — replace with a real Baby Care photo before launch.
+    id: "live-in",
+    name: "Live-In Nanny",
+    shortDescription: "A dedicated nanny who lives with your family for round-the-clock care, day and night.",
+    tagline: "Round-the-clock care, living with your family.",
+    image: { src: "/assets/services/live-in-nanny.svg", alt: "Illustration of a caregiver reading a bedtime story to a child" },
+    price: 15999,
+    priceFrom: true,
+    available: true,
+    fixedCareType: "live-in",
+    storedAs: "baby-care",
+    planLabel: "Choose your plan",
+    plans: [
+      { id: "family", label: "Family", detail: "6 months", blurb: "Consistent care for your baby's development.", price: 15999 },
+      { id: "forever", label: "Forever", detail: "12 months", blurb: "Long-term care for a happier, healthier tomorrow.", price: 29999 },
+    ],
+  },
+  {
+    id: "day-nanny",
+    name: "Day Nanny",
+    shortDescription: "Reliable and loving daytime care for your little one, so you can focus on what matters most.",
+    tagline: "Reliable daytime care for your little one.",
+    // PLACEHOLDER illustration — replace with a real photo before launch.
     image: { src: "/assets/services/baby-care.svg", alt: "Illustration of a caregiver playing with a toddler" },
     price: 7999,
     priceFrom: true,
     available: true,
+    fixedCareType: "day",
+    storedAs: "baby-care",
     planLabel: "Choose your plan",
     plans: [
       { id: "hello", label: "Hello", detail: "1 month", blurb: "A great way to get started with trusted care.", price: 7999 },
       { id: "together", label: "Together", detail: "3 months", blurb: "More time for stronger bonds and greater comfort.", price: 9999 },
-      { id: "family", label: "Family", detail: "6 months", blurb: "Consistent care for your baby's development.", price: 15999 },
-      { id: "forever", label: "Forever", detail: "12 months", blurb: "Long-term care for a happier, healthier tomorrow.", price: 29999 },
-    ],
-    // Day Nanny works with every plan; Live-In Nanny only with the 6- and 12-month plans.
-    careTypes: [
-      { id: "day", label: "Day Nanny" },
-      { id: "live-in", label: "Live-In Nanny", planIds: ["family", "forever"] },
+      { id: "family", label: "Family", detail: "6 months", blurb: "Consistent daytime care for your child's development.", price: 15999 },
+      { id: "forever", label: "Forever", detail: "12 months", blurb: "Long-term daytime care for a happier, healthier tomorrow.", price: 29999 },
     ],
   },
   {
@@ -93,10 +107,24 @@ export const BOOKABLE_SERVICE_IDS = BOOKABLE_SERVICES.map((s) => s.id) as [
   ...BookableServiceId[],
 ];
 
-export const DEFAULT_SERVICE_ID: BookableServiceId = "baby-care";
+export const DEFAULT_SERVICE_ID: BookableServiceId = "live-in";
 
 export function getService(id: ServiceId | string | undefined | null): Service | undefined {
   return SERVICES.find((s) => s.id === id);
+}
+
+/** Firestore id for a service (Day/Live-In Nanny are stored as "baby-care"). */
+export function storedServiceId(service: Service): StoredServiceId {
+  return service.storedAs ?? (service.id as StoredServiceId);
+}
+
+/** Find the website service for a saved booking (handles "baby-care" + careType). */
+export function serviceForStored(serviceId: string | undefined, careType?: string | null, planId?: string | null) {
+  if (serviceId === "baby-care") {
+    const byCare = BOOKABLE_SERVICES.find((s) => s.storedAs === "baby-care" && s.fixedCareType === careType);
+    return byCare ?? BOOKABLE_SERVICES.find((s) => s.storedAs === "baby-care" && s.plans.some((p) => p.id === planId));
+  }
+  return getBookableService(serviceId);
 }
 
 export function getBookableService(id: string | undefined | null) {
@@ -116,6 +144,7 @@ export function isCareTypeAllowed(
 /** The care type a service + plan starts with (Flexi Care: the plan itself). */
 export function defaultCareType(service: Service | undefined, planId?: string | null): string {
   if (!service) return "";
+  if (service.fixedCareType) return service.fixedCareType;
   if (service.planIsCareType) return planId ?? service.plans[0]?.id ?? "";
   return service.careTypes?.[0]?.id ?? "";
 }

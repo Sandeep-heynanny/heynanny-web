@@ -43,10 +43,54 @@ export const viewport: Viewport = {
   themeColor: "#f0e7d5",
 };
 
+/** Structured data so Google understands the brand (helps "heynanny" / "hey nanny" searches). */
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "HeyNanny",
+      alternateName: ["Hey Nanny", "HeyNanny India", "Evernurture Care Technologies Private Limited"],
+      legalName: "Evernurture Care Technologies Private Limited",
+      url: SITE_URL,
+      logo: `${SITE_URL}/assets/brand/hey-nanny-logo-navy.png`,
+      email: "help@heynanny.in",
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Site No. 31 K, No. 327/B, C V Raman Nagar, Railway Track Road",
+        addressLocality: "Bengaluru",
+        addressRegion: "Karnataka",
+        postalCode: "560093",
+        addressCountry: "IN",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "HeyNanny",
+      alternateName: "Hey Nanny",
+      url: SITE_URL,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      inLanguage: "en-IN",
+    },
+    {
+      "@type": "Service",
+      name: "Nanny and Japa care services",
+      serviceType: ["Live-in nanny", "Day nanny", "Japa care", "Flexi childcare"],
+      provider: { "@id": `${SITE_URL}/#organization` },
+      areaServed: ["Bengaluru", "Hyderabad", "Delhi NCR"],
+    },
+  ],
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-IN" className={`${manrope.variable} ${dmSerif.variable} antialiased`}>
-      <body className="min-h-dvh font-sans">{children}</body>
+      <body className="min-h-dvh font-sans">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+        {children}
+      </body>
     </html>
   );
 }

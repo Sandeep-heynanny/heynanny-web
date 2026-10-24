@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Briefcase, GraduationCap, Heart, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { BadgeCheck, Briefcase, Clock, GraduationCap, Heart, Languages, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -23,15 +23,6 @@ export function TrustBadges({ className = "" }: { className?: string }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function AvailabilityBadge({ available }: { available: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${available ? "text-[#3f7f52]" : "text-muted"}`}>
-      <span className={`size-2 rounded-full ${available ? "bg-success" : "bg-muted/50"}`} aria-hidden="true" />
-      {available ? "Available today" : "Available this week"}
-    </span>
   );
 }
 
@@ -62,6 +53,9 @@ export function NannyPreviewCard({
       </div>
       <div className="px-1.5 pb-1 pt-3">
         <p className="text-[0.95rem] font-bold text-plum">{nanny.name}</p>
+        <p className="text-xs font-semibold text-rose-deep">
+          {nanny.role} · {nanny.age} yrs
+        </p>
         <TrustBadges className="mt-1.5" />
         <ul className="mt-2 space-y-1 text-xs text-muted">
           <li className="flex items-center gap-2">
@@ -69,11 +63,16 @@ export function NannyPreviewCard({
             {nanny.experienceYears} years experience
           </li>
           <li className="flex items-center gap-2">
+            <Languages className="size-4 text-rose-deep" aria-hidden="true" />
+            {nanny.languages.join(", ")}
+          </li>
+          <li className="flex items-center gap-2">
+            <Clock className="size-4 text-rose-deep" aria-hidden="true" />
+            {nanny.preferredHours}
+          </li>
+          <li className="flex items-center gap-2">
             <MapPin className="size-4 text-rose-deep" aria-hidden="true" />
             {nanny.distanceKm} km away
-          </li>
-          <li>
-            <AvailabilityBadge available={nanny.availableToday} />
           </li>
         </ul>
         <Button arrow size="sm" className="mt-3 w-full" onClick={() => onViewProfile(nanny)}>
@@ -95,14 +94,12 @@ export function NannyMiniCard({ nanny, onSelect }: { nanny: NannyMarkerData; onS
     >
       <Image src={nanny.photo} alt={`${nanny.name}, HeyNanny caregiver`} width={160} height={160} className="aspect-square w-full rounded-[14px] bg-blush object-cover" />
       <span className="mt-1.5 block px-1 text-xs font-bold text-plum">{nanny.name}</span>
+      <span className="block px-1 text-[0.7rem] font-semibold text-rose-deep">{nanny.role}</span>
       <span className="mt-0.5 flex items-center gap-1 px-1 text-xs text-muted">
         <BadgeCheck className="size-3 text-success" aria-hidden="true" /> Verified
       </span>
-      <span className="flex items-center gap-1 px-1 text-xs text-muted">
+      <span className="flex items-center gap-1 px-1 pb-1 text-xs text-muted">
         <MapPin className="size-3 text-rose-deep" aria-hidden="true" /> {nanny.distanceKm} km
-      </span>
-      <span className="mt-1 block px-1 pb-1">
-        <AvailabilityBadge available={nanny.availableToday} />
       </span>
     </button>
   );

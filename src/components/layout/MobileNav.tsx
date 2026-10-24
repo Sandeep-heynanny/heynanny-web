@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { CloseButton, Drawer } from "@/components/ui/Drawer";
 import { FootstepTrail } from "@/components/ui/Footprints";
 import { NAV_LINKS } from "@/config/content";
+import { openWhatsAppLead, WhatsAppIcon } from "@/components/whatsapp/WhatsAppLead";
 import { useBooking } from "@/providers/BookingProvider";
 
 export function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -53,6 +54,17 @@ export function MobileNav({ open, onClose }: { open: boolean; onClose: () => voi
             </li>
           ))}
         </ul>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            window.setTimeout(() => openWhatsAppLead({ from: "mobile_menu" }), 240);
+          }}
+          className="mx-4 mt-6 flex h-12 w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-full border-2 border-[#25D366] bg-white font-bold text-[#128C4B]"
+        >
+          <WhatsAppIcon className="size-5" />
+          Chat on WhatsApp
+        </button>
         <FootstepTrail size="md" className="ml-4 mt-8 opacity-80" />
       </nav>
     </Drawer>

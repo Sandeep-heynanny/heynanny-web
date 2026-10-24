@@ -24,7 +24,7 @@ export function ServicesSection() {
         {/* Mobile: swipe carousel. Tablet: 2 columns. Desktop: 4 across. */}
         <ul
           aria-label="Services"
-          className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 md:mx-0 md:mt-5 md:grid md:grid-cols-2 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4"
+          className="no-scrollbar -mx-4 mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 md:mx-0 md:mt-5 md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5"
         >
           {SERVICES.map((service) => (
             <li key={service.id} className="w-[62vw] max-w-[250px] shrink-0 snap-center md:w-auto md:max-w-none">

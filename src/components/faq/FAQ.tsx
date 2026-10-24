@@ -7,6 +7,7 @@ import { FootstepTrail } from "@/components/ui/Footprints";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FAQS } from "@/config/content";
+import { WhatsAppButton } from "@/components/whatsapp/WhatsAppButton";
 
 export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -20,6 +21,10 @@ export function FAQ() {
             title="Frequently asked questions"
             subtitle="Everything you need to know before booking."
           />
+          <div className="mt-4">
+            <p className="text-sm text-muted">Still have a question?</p>
+            <WhatsAppButton from="faq" size="sm" className="mt-2" />
+          </div>
           <FootstepTrail size="md" className="mt-5 hidden lg:block" />
         </Reveal>
         <div className="space-y-1.5">

@@ -18,6 +18,7 @@ import { NannyMarker } from "@/components/hero/NannyMarker";
 import { LOCATIONS } from "@/config/nannies";
 import { useElementSize } from "@/hooks/useElementSize";
 import type { SearchStage } from "@/providers/DiscoveryProvider";
+import type { AreaLabel } from "@/config/areas";
 import type { MapLocation, NannyMarkerData } from "@/types/nanny";
 
 export type NearbyNannyMapProps = {
@@ -32,6 +33,11 @@ export type NearbyNannyMapProps = {
   maxMarkers?: number;
   stage?: SearchStage;
   className?: string;
+  /**
+   * Area names around the visitor's real location. When given, they replace
+   * the default Bengaluru labels and landmarks.
+   */
+  areaLabels?: AreaLabel[];
 };
 
 /**
@@ -52,6 +58,7 @@ export function NearbyNannyMap({
   maxMarkers = 8,
   stage = "done",
   className = "",
+  areaLabels,
 }: NearbyNannyMapProps) {
   const [ref, size] = useElementSize<HTMLDivElement>();
 
@@ -73,7 +80,7 @@ export function NearbyNannyMap({
           animate={{ x, y, scale }}
           transition={{ type: "spring", stiffness: 60, damping: 20, mass: 1 }}
         >
-          <MapArtwork currentId={selectedLocation.id} />
+          <MapArtwork currentId={selectedLocation.id} areaLabels={areaLabels} home={selectedLocation} />
 
           {/* Selected location: plum home marker with a soft blush radius */}
           <div
@@ -118,7 +125,15 @@ export function NearbyNannyMap({
   );
 }
 
-function MapArtwork({ currentId }: { currentId: string }) {
+function MapArtwork({
+  currentId,
+  areaLabels,
+  home,
+}: {
+  currentId: string;
+  areaLabels?: AreaLabel[];
+  home: MapLocation;
+}) {
   return (
     <svg
       width={MAP_WIDTH}
@@ -170,33 +185,49 @@ function MapArtwork({ currentId }: { currentId: string }) {
         </g>
       </g>
       <g className="font-sans" textAnchor="middle">
-        {MAP_LABELS.map((l) => (
-          <text
-            key={l.text}
-            x={l.x}
-            y={l.y}
-            fontSize="15"
-            fontStyle="italic"
-            fill={l.kind === "water" ? "#7d9290" : "#8f927a"}
-            opacity="0.75"
-          >
-            {l.text}
-          </text>
-        ))}
-        {LOCATIONS.filter((l) => l.id !== "bangalore").map((l) => (
-          <text
-            key={l.id}
-            x={l.x}
-            y={l.y - 110}
-            fontSize="17"
-            fontWeight="600"
-            letterSpacing="0.5"
-            fill="var(--color-plum)"
-            opacity={l.id === currentId ? 0.7 : 0.38}
-          >
-            {l.name}
-          </text>
-        ))}
+        {areaLabels ? (
+          <>
+            {areaLabels.map((l) => (
+              <text key={l.id} x={l.x} y={l.y} fontSize="17" fontWeight="600" letterSpacing="0.5" fill="var(--color-plum)" opacity="0.4">
+                {l.name}
+              </text>
+            ))}
+            {/* The visitor's own area, just above the home marker */}
+            <text x={home.x} y={home.y - 120} fontSize="19" fontWeight="700" letterSpacing="0.5" fill="var(--color-plum)" opacity="0.75">
+              {home.name}
+            </text>
+          </>
+        ) : (
+          <>
+            {MAP_LABELS.map((l) => (
+              <text
+                key={l.text}
+                x={l.x}
+                y={l.y}
+                fontSize="15"
+                fontStyle="italic"
+                fill={l.kind === "water" ? "#7d9290" : "#8f927a"}
+                opacity="0.75"
+              >
+                {l.text}
+              </text>
+            ))}
+            {LOCATIONS.filter((l) => l.id !== "bangalore").map((l) => (
+              <text
+                key={l.id}
+                x={l.x}
+                y={l.y - 110}
+                fontSize="17"
+                fontWeight="600"
+                letterSpacing="0.5"
+                fill="var(--color-plum)"
+                opacity={l.id === currentId ? 0.7 : 0.38}
+              >
+                {l.name}
+              </text>
+            ))}
+          </>
+        )}
       </g>
     </svg>
   );

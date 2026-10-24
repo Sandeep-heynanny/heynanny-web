@@ -58,7 +58,7 @@ const processingCopy = (paying: boolean) => paying
 
 export function BookingDrawer({ open, onClose, request }: { open: boolean; onClose: () => void; request: OpenRequest }) {
   const { user, signOut, getRequestUid } = useAuth();
-  const { coords } = useDiscovery();
+  const { coords, location: detected } = useDiscovery();
   const form = useForm<BookingFormValues, unknown, BookingInput>({
     resolver: zodResolver(bookingSchema),
     defaultValues: defaultBookingValues(DEFAULT_SERVICE_ID),
@@ -117,12 +117,19 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
       setValue("planId", request.planId, { shouldDirty: true });
     }
     if (request.nannyId) setValue("preferredNannyId", request.nannyId, { shouldDirty: true });
-    // Location the customer shared on the home page (they can remove it in the form).
+    // GPS position detected on the home page (only if the customer allowed it).
     if (coords && !getValues("location")) setValue("location", coords, { shouldDirty: true });
     // Analytics: booking started, with the service/plan the drawer actually shows.
     startBookingSession(request.source, planParams(getValues("serviceId"), getValues("planId"), getValues("careType")));
     checkFormSections(getValues()); // count sections already filled from a saved draft
   }, [request, getValues, setValue, coords]);
+
+  // Prefill the city from the detected location while the field still has the default.
+  useEffect(() => {
+    if (!request || !detected.city) return;
+    const city = getValues("city")?.trim();
+    if (!city || city === "Bangalore") setValue("city", detected.city, { shouldDirty: true });
+  }, [request, detected.city, getValues, setValue]);
 
   // Rotate processing copy.
   useEffect(() => {

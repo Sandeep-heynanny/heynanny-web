@@ -85,6 +85,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------------- WhatsApp enquiries ----------------
+    // The website creates these (anonymous sign-in). Visitors can't read them back.
+    match /leads/{leadId} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "new"
+        && request.resource.data.channel == "whatsapp_form"
+        && request.resource.data.keys().hasOnly(
+             ["userId", "channel", "status", "careType", "when", "area", "phone", "leadSource", "page", "createdAt"])
+        && request.resource.data.phone is string && request.resource.data.phone.matches("^[6-9][0-9]{9}$")
+        && request.resource.data.careType is string && request.resource.data.careType.size() <= 60
+        && request.resource.data.when is string && request.resource.data.when.size() <= 60
+        && request.resource.data.area is string && request.resource.data.area.size() <= 120
+        && request.resource.data.createdAt == request.time;
+
+      allow read: if isStaff();
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "updatedAt"]);
+      allow delete: if isAdmin();
+    }
+
     // ---------------- catalogue ----------------
     match /services/{serviceId} {
       allow read: if true;

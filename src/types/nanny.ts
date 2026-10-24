@@ -2,10 +2,15 @@ export type Nanny = {
   id: string;
   name: string;
   photo: string;
-  rating: number;
-  reviews: number;
+  /** e.g. "Japa Nanny", "Nanny". */
+  role: string;
   experienceYears: number;
   languages: string[];
+  age: number;
+  /** e.g. "Live-In", "8–10 hours". */
+  preferredHours: string;
+  /** Where the caregiver currently lives. */
+  currentLocation: string;
 };
 
 /** A nanny placed on the map relative to the selected location. */
@@ -27,4 +32,6 @@ export type MapLocation = {
   /** Real-world position of the area (for "use my current location"). */
   lat?: number;
   lng?: number;
+  /** City from the customer's detected location, if any. */
+  city?: string;
 };

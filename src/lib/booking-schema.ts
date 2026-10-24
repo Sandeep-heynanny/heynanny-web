@@ -128,7 +128,7 @@ export function createBookingSchema(now: () => Date = () => new Date()) {
                 ? "Japa care is for newborns (0 - 6 months)"
                 : careForAge === "day"
                   ? "Day Nanny is for children from 3 months. For newborns, choose Japa Care."
-                  : "Baby Care is for children from 2 months. For newborns, choose Japa Care.",
+                  : "Live-In Nanny is for children from 2 months. For newborns, choose Japa Care.",
           });
         }
       });

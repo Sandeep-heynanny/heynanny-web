@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 
 import { Button } from "@/components/ui/Button";
+import { WhatsAppButton } from "@/components/whatsapp/WhatsAppButton";
 import { FootprintPairShape } from "@/components/ui/Footprints";
 import { Reveal } from "@/components/ui/Reveal";
 import { useBooking } from "@/providers/BookingProvider";
@@ -67,6 +68,7 @@ export function FinalCta() {
             <Button variant="milk" size="md" arrow onClick={() => openBooking({ source: "final_cta" })}>
               Find a Nanny
             </Button>
+            <WhatsAppButton from="final_cta" tone="milk" className="sm:ml-3" />
           </div>
         </div>
       </Reveal>

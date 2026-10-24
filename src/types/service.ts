@@ -1,4 +1,11 @@
-export type ServiceId = "baby-care" | "japa" | "flexi" | "elderly";
+export type ServiceId = "day-nanny" | "live-in" | "japa" | "flexi" | "elderly";
+
+/**
+ * How a booking is saved in Firestore. Day Nanny and Live-In Nanny are shown as
+ * separate services but are stored as "baby-care" + careType ("day" / "live-in"),
+ * exactly as before, so pricing checks and the ops dashboard are unchanged.
+ */
+export type StoredServiceId = Exclude<ServiceId, "day-nanny" | "live-in" | "elderly"> | "baby-care";
 
 /** Services that can currently be booked (Elderly Care is "coming soon"). */
 export type BookableServiceId = Exclude<ServiceId, "elderly">;
@@ -49,4 +56,8 @@ export type Service = {
   priceNote?: string;
   /** Each plan is a type of care (Flexi Care: Day / Live-In / Japa); careType = planId. */
   planIsCareType?: boolean;
+  /** Fixed care type for this service (Day Nanny → "day", Live-In Nanny → "live-in"). */
+  fixedCareType?: string;
+  /** Firestore service id when it differs from `id` (Day/Live-In → "baby-care"). */
+  storedAs?: StoredServiceId;
 };

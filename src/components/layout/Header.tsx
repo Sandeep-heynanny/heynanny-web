@@ -1,21 +1,23 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { LocationSelector } from "@/components/hero/LocationSelector";
+import { CurrentLocation } from "@/components/hero/CurrentLocation";
 import { Logo } from "@/components/layout/Logo";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Button } from "@/components/ui/Button";
 import { NAV_LINKS } from "@/config/content";
 import { useActiveSection } from "@/hooks/useActiveSection";
+import { openWhatsAppLead, WhatsAppIcon } from "@/components/whatsapp/WhatsAppLead";
 import { useBooking } from "@/providers/BookingProvider";
 
 export function Header() {
   const { openBooking } = useBooking();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const active = useActiveSection(NAV_LINKS.map((l) => l.href.slice(1)));
+  const active = useActiveSection(NAV_LINKS.map((l) => l.href.replace("/#", "")));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -33,14 +35,14 @@ export function Header() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <a href="#home" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-plum">
+        <Link href="/" aria-label="HeyNanny home" className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-plum">
           <Logo priority className="h-11 w-auto lg:h-12" />
-        </a>
+        </Link>
 
         <nav aria-label="Main" className="ml-4 hidden flex-1 xl:ml-10 lg:block">
           <ul className="flex items-center gap-6 text-sm font-medium xl:gap-8">
             {NAV_LINKS.map((l) => {
-              const isActive = active === l.href.slice(1);
+              const isActive = active === l.href.replace("/#", "");
               return (
                 <li key={l.href}>
                   <a
@@ -64,11 +66,20 @@ export function Header() {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <div className="hidden sm:block">
-            <LocationSelector />
+            <CurrentLocation />
           </div>
           <div className="sm:hidden">
-            <LocationSelector compact />
+            <CurrentLocation compact />
           </div>
+          <button
+            type="button"
+            onClick={() => openWhatsAppLead({ from: "header" })}
+            aria-label="Chat with us on WhatsApp"
+            title="Chat on WhatsApp"
+            className="hidden size-10 place-items-center rounded-full border-2 border-[#25D366] bg-white text-[#25D366] transition hover:bg-[#25D366]/10 focus-visible:outline-2 focus-visible:outline-plum md:grid"
+          >
+            <WhatsAppIcon className="size-5" />
+          </button>
           <div className="hidden md:block">
             <Button arrow onClick={() => openBooking({ source: "header" })} size="md">
               Book a Nanny

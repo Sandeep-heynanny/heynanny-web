@@ -4,12 +4,12 @@
  */
 
 export const NAV_LINKS = [
-  { href: "#home", label: "Home" },
-  { href: "#services", label: "Services" },
-  { href: "#plans", label: "Plans" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#safety", label: "Safety" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#home", label: "Home" },
+  { href: "/#services", label: "Services" },
+  { href: "/#plans", label: "Plans" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#safety", label: "Safety" },
+  { href: "/#faq", label: "FAQ" },
 ] as const;
 
 /** TODO: confirm these figures are accurate before launch. */
@@ -62,8 +62,8 @@ export const CAREGIVER_BENEFITS = [
   { icon: "star", title: "Respect for the profession", body: "Recognition for caregiving as a real career." },
 ] as const;
 
-/** TODO: replace with a real careers form or address. */
-export const CAREGIVER_APPLY_HREF = "mailto:help@heynanny.in?subject=Caregiver%20application";
+/** Caregiver information + application PDF (opens in a new tab). */
+export const CAREGIVER_APPLY_HREF = "/caregivers/HeyNanny-Become-a-Caregiver.pdf";
 
 /**
  * PLACEHOLDER testimonials from the design. Replace with real, consented
@@ -97,11 +97,11 @@ export const TESTIMONIALS = [
 export const FAQS = [
   {
     q: "How does HeyNanny work?",
-    a: "Choose a Baby Care or Japa Care plan and tell us about your child, timings and preferences. We match you with verified caregivers, share a curated shortlist, and set up video interviews so you can pick the right fit. We then handle the documentation and joining, and stay with you for support.",
+    a: "Choose a Live-In Nanny, Day Nanny or Japa Care plan and tell us about your child, timings and preferences. We match you with verified caregivers, share a curated shortlist, and set up video interviews so you can pick the right fit. We then handle the documentation and joining, and stay with you for support.",
   },
   {
     q: "What plans do you offer?",
-    a: "Baby Care: Hello (1 month) Rs. 7,999, Together (3 months) Rs. 9,999, Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999. Baby Care is for children from 3 months with a Day Nanny, or from 2 months with a Live-In Nanny. Day Nanny is available on every Baby Care plan; Live-In Nanny on the Family and Forever plans. Japa Care for new mothers and newborns: Comfort (3 months) Rs. 16,999 and Complete (6 months) Rs. 24,999. Flexi Care (one day of Day, Live-In or Japa care): Rs. 2,000 - 3,500 + GST depending on distance, confirmed before booking.",
+    a: "Live-In Nanny: Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999, for children from 2 months. Day Nanny: Hello (1 month) Rs. 7,999, Together (3 months) Rs. 9,999, Family (6 months) Rs. 15,999 and Forever (12 months) Rs. 29,999, for children from 3 months. Japa Care for new mothers and newborns: Comfort (3 months) Rs. 16,999 and Complete (6 months) Rs. 24,999. Flexi Care (one day of Day, Live-In or Japa care): Rs. 2,000 - 3,500 + GST depending on distance, confirmed before booking.",
   },
   {
     q: "Are prices inclusive of GST?",
@@ -139,10 +139,22 @@ export const FAQS = [
 
 export const FOOTER_COLUMNS = [
   {
+    title: "Nannies in Bengaluru",
+    links: [
+      { label: "HSR Layout", href: "/nanny-in-hsr-layout" },
+      { label: "Koramangala", href: "/nanny-in-koramangala" },
+      { label: "Bellandur", href: "/nanny-in-bellandur" },
+      { label: "BTM Layout", href: "/nanny-in-btm-layout" },
+      { label: "Electronic City", href: "/nanny-in-electronic-city" },
+      { label: "Sarjapur Road", href: "/nanny-in-sarjapur-road" },
+    ],
+  },
+  {
     title: "Services",
     links: [
-      { label: "Baby Care", href: "/#plans" },
-      { label: "Japa Care", href: "/#plans" },
+      { label: "Live-In Nanny", href: "/live-in-nanny-bangalore" },
+      { label: "Day Nanny", href: "/day-nanny-bangalore" },
+      { label: "Japa Care", href: "/japa-nanny-bangalore" },
       { label: "Flexi Care", href: "/#plans" },
       { label: "Elderly Care — Coming Soon", href: "/#services" },
     ],
@@ -161,6 +173,7 @@ export const FOOTER_COLUMNS = [
     title: "Support",
     links: [
       { label: "Help Center", href: "/#faq" },
+      { label: "WhatsApp: +91 72049 51999", href: "https://wa.me/917204951999" },
       { label: "Contact Us", href: "mailto:help@heynanny.in" },
       { label: "FAQ", href: "/#faq" },
       { label: "Terms & Conditions", href: "/terms" },
@@ -184,7 +197,10 @@ export const CHILD_AGE_GROUPS = [
   { id: "2y+", label: "2+ years", services: ["baby-care", "flexi"], careTypes: ["day", "live-in"] },
 ] as const;
 
-export function ageGroupsFor(serviceId: string | undefined | null, careType?: string | null) {
+export function ageGroupsFor(rawServiceId: string | undefined | null, rawCareType?: string | null) {
+  // Day Nanny / Live-In Nanny follow the Baby Care age rules for their care type.
+  const serviceId = rawServiceId === "day-nanny" || rawServiceId === "live-in" ? "baby-care" : rawServiceId;
+  const careType = rawServiceId === "day-nanny" ? "day" : rawServiceId === "live-in" ? "live-in" : rawCareType;
   return CHILD_AGE_GROUPS.filter((g) => {
     if (!(g.services as readonly string[]).includes(serviceId ?? "")) return false;
     // Care-type limits apply where the customer picks a care type (Baby Care, Flexi Care).

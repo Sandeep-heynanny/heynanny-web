@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 
-import { getBookableService, getPlan } from "@/config/services";
-import { calculatePrice } from "@/lib/pricing";
+import { getPlan, serviceForStored } from "@/config/services";
+import { priceFor } from "@/lib/pricing";
 import { adminDb } from "@/lib/server/firebase-admin";
 import { bookingIdFromOrderId, cashfree } from "@/lib/server/cashfree";
 
@@ -18,9 +18,10 @@ export function bookingRef(bookingId: string, date?: string) {
 
 /** Recalculate the price from the server's own price list (never trust the browser). */
 export function serverPrice(data: FirebaseFirestore.DocumentData) {
-  const plan = getPlan(getBookableService(data.serviceId), data.planId);
+  const service = serviceForStored(data.serviceId, data.bookingDetails?.careType, data.planId);
+  const plan = getPlan(service, data.planId);
   if (!plan) return null;
-  return calculatePrice(plan, data.pricing?.couponCode ?? null);
+  return priceFor(service, plan, data.pricing?.couponCode ?? null);
 }
 
 /**

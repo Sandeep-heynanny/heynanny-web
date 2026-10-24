@@ -1,6 +1,6 @@
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 
-import { getBookableService, getPlan } from "@/config/services";
+import { getBookableService, getPlan, storedServiceId } from "@/config/services";
 import type { BookingInput } from "@/lib/booking-schema";
 import { firestore } from "@/lib/firebase/client";
 import { priceFor } from "@/lib/pricing";
@@ -25,7 +25,8 @@ export async function createPendingBooking(input: BookingInput, userId: string):
   const ref = await addDoc(collection(firestore(), "bookings"), {
     userId,
     customer: { name: input.name, email: input.email, phone: input.phone },
-    serviceId: input.serviceId,
+    // Day / Live-In Nanny are saved as "baby-care" + careType, as before.
+    serviceId: storedServiceId(service),
     planId: plan.id,
     nannyId: input.preferredNannyId || null,
     // Marketing channel from the ?lead= link the customer arrived with (e.g. "instagram").
@@ -33,7 +34,7 @@ export async function createPendingBooking(input: BookingInput, userId: string):
     bookingDetails: {
       date: input.date,
       startTime: input.startTime,
-      careType: (service.planIsCareType ? plan.id : input.careType) || null,
+      careType: (service.fixedCareType ?? (service.planIsCareType ? plan.id : input.careType)) || null,
       children: input.children,
       address: { line1: input.addressLine1, city: input.city, pincode: input.pincode },
       // Only present if the customer allowed location access.

@@ -6,7 +6,6 @@ import { useEffect, type ReactNode } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 
 import { PriceDetails, TrustChecks } from "@/components/booking/BookingSummary";
-import { LocationShare } from "@/components/booking/LocationShare";
 import { ServiceSelector } from "@/components/booking/ServiceSelector";
 import { FormField, fieldA11y, inputClasses, textareaClasses } from "@/components/ui/FormField";
 import { ageGroupsFor, isAgeGroupAllowed } from "@/config/content";
@@ -58,10 +57,10 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
   const careForAge = service?.planIsCareType ? planId : careType;
   const isJapa = serviceId === "japa" || careForAge === "japa";
 
+  // Keep careType in step with services that fix it (Day / Live-In) or derive it from the plan (Flexi).
   useEffect(() => {
-    if (service?.planIsCareType && planId && careType !== planId) {
-      setValue("careType", planId, { shouldDirty: true });
-    }
+    const want = service?.fixedCareType ?? (service?.planIsCareType ? planId : undefined);
+    if (want && careType !== want) setValue("careType", want, { shouldDirty: true });
   }, [service, planId, careType, setValue]);
 
   // If the chosen plan doesn't allow the current care type (e.g. Live-In on a
@@ -312,7 +311,6 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
             <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="560034" className={inputClasses} {...fieldA11y("pincode", errors.pincode?.message)} {...register("pincode")} />
           </FormField>
         </div>
-        <LocationShare />
       </Section>
 
       <FormField id="notes" label="Additional notes" optional error={errors.notes?.message}>

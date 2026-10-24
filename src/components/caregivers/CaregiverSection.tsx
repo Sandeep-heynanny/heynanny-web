@@ -9,7 +9,7 @@ import { CAREGIVER_APPLY_HREF, CAREGIVER_BENEFITS } from "@/config/content";
 import { MOCK_NANNIES } from "@/config/nannies";
 
 const ICONS = { training: GraduationCap, shield: ShieldCheck, growth: TrendingUp, star: Star } as const;
-const FACES = [MOCK_NANNIES[3]!, MOCK_NANNIES[1]!, MOCK_NANNIES[6]!];
+const FACES = MOCK_NANNIES.slice(0, 3);
 
 export function CaregiverSection() {
   return (
@@ -36,7 +36,7 @@ export function CaregiverSection() {
                   <Image key={n.id} src={n.photo} alt={`${n.name}, HeyNanny caregiver`} width={48} height={48} className="size-11 rounded-full bg-blush ring-2 ring-plum" />
                 ))}
               </div>
-              <LinkButton href={CAREGIVER_APPLY_HREF} variant="milk" size="md" arrow>
+              <LinkButton href={CAREGIVER_APPLY_HREF} target="_blank" rel="noopener noreferrer" variant="milk" size="md" arrow>
                 Become a caregiver
               </LinkButton>
             </div>

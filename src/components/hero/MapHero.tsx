@@ -3,12 +3,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { MAP_HEIGHT, MAP_WIDTH } from "@/components/hero/map-geometry";
 import { NannyCountCard } from "@/components/hero/NannyCountCard";
 import { NannyMiniCard, NannyPreviewCard } from "@/components/hero/NannyPreviewCard";
 import { NearbyNannyMap } from "@/components/hero/NearbyNannyMap";
 import { Button } from "@/components/ui/Button";
+import { WhatsAppButton } from "@/components/whatsapp/WhatsAppButton";
+import { areaLabelsAround } from "@/config/areas";
 import { FootstepTrail } from "@/components/ui/Footprints";
 import { Eyebrow } from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -19,7 +22,15 @@ import type { NannyMarkerData } from "@/types/nanny";
 const ZOOM_STEPS = [0.8, 1, 1.25, 1.5] as const;
 
 export function MapHero() {
-  const { location, stage, nannies, nannyCount } = useDiscovery();
+  const { location, coords, stage, nannies, nannyCount } = useDiscovery();
+  // With the visitor's GPS position, label the real areas around them (any city we serve).
+  const areaLabels = useMemo(
+    () =>
+      coords
+        ? areaLabelsAround(coords, location, { width: MAP_WIDTH, height: MAP_HEIGHT }, { currentName: location.name })
+        : undefined,
+    [coords, location],
+  );
   const { openBooking } = useBooking();
   const isDesktop = useMediaQuery("(min-width: 1280px)");
   const isTablet = useMediaQuery("(min-width: 768px)");
@@ -59,6 +70,7 @@ export function MapHero() {
           zoom={ZOOM_STEPS[zoomIndex]}
           focus={isDesktop ? { x: 0.47, y: 0.52 } : isTablet ? { x: 0.52, y: 0.56 } : { x: 0.5, y: 0.36 }}
           maxMarkers={isDesktop ? 8 : isTablet ? 7 : 5}
+          areaLabels={areaLabels}
         />
 
         {/* Brand overlays keep text legible and blend map into the page */}
@@ -115,12 +127,13 @@ export function MapHero() {
               near you in Bengaluru
             </h1>
             <p className="mt-3 max-w-sm text-sm text-muted sm:text-base">
-              Find trusted, verified nannies near you in Bengaluru, for Baby Care and Japa Care, and a safer, happier tomorrow.
+              Find trusted, verified nannies near you in Bengaluru, for live-in, day and japa care, and a safer, happier tomorrow.
             </p>
             <div id="hero-cta" className="mt-5 flex flex-wrap items-center gap-4">
               <Button size="lg" arrow onClick={() => openBooking({ source: "hero" })} className="min-w-36">
                 Book Now
               </Button>
+              <WhatsAppButton from="hero" size="lg" />
               <Image
                 src="/assets/decorations/care-play-grow.svg"
                 alt="HeyNanny: care, play and grow together"

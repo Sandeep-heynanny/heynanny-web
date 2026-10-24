@@ -27,7 +27,8 @@ export function LocationSelector({ compact = false }: { compact?: boolean }) {
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return LOCATIONS.filter((l) => !q || l.name.toLowerCase().includes(q));
+    // The city-wide "Bangalore" entry is the default view only; list areas.
+    return LOCATIONS.filter((l) => l.id !== "bangalore" && (!q || l.name.toLowerCase().includes(q)));
   }, [query]);
 
   useEffect(() => {

@@ -38,7 +38,8 @@ export type BookingSource =
   | "plan_card"
   | "nanny_profile"
   | "reassurance"
-  | "final_cta";
+  | "final_cta"
+  | "landing_page";
 
 /** Form sections, in order. (The plan itself is covered by select_plan / begin_booking.) */
 export type FormSection = "schedule" | "child" | "contact" | "address";

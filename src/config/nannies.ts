@@ -1,19 +1,14 @@
 import type { MapLocation, Nanny, NannyMarkerData } from "@/types/nanny";
 
 /**
- * DEMO DATA. Nanny profiles, ratings and availability below are mock values
- * for the UI build and must be replaced by real data from the backend.
- * Photos are illustrated placeholders.
+ * Caregiver profiles shown on the home page (from their HeyNanny profile cards).
+ * Photos are still the illustrated placeholders. Availability is confirmed by
+ * a coordinator, so it is not shown as live.
  */
 export const MOCK_NANNIES: readonly Nanny[] = [
-  { id: "n1", name: "Priya S.", photo: "/assets/nannies/nanny-01.svg", rating: 4.9, reviews: 9, experienceYears: 3, languages: ["Kannada", "English"] },
-  { id: "n2", name: "Meera K.", photo: "/assets/nannies/nanny-02.svg", rating: 4.8, reviews: 8, experienceYears: 5, languages: ["Tamil", "English"] },
-  { id: "n3", name: "Ananya R.", photo: "/assets/nannies/nanny-03.svg", rating: 4.7, reviews: 7, experienceYears: 2, languages: ["Hindi", "English"] },
-  { id: "n4", name: "Lakshmi D.", photo: "/assets/nannies/nanny-04.svg", rating: 4.9, reviews: 10, experienceYears: 8, languages: ["Kannada", "Telugu"] },
-  { id: "n5", name: "Fatima B.", photo: "/assets/nannies/nanny-05.svg", rating: 4.8, reviews: 8, experienceYears: 4, languages: ["Urdu", "Hindi"] },
-  { id: "n6", name: "Sunita M.", photo: "/assets/nannies/nanny-06.svg", rating: 4.6, reviews: 7, experienceYears: 6, languages: ["Marathi", "Hindi"] },
-  { id: "n7", name: "Rekha P.", photo: "/assets/nannies/nanny-07.svg", rating: 4.8, reviews: 9, experienceYears: 7, languages: ["Malayalam", "English"] },
-  { id: "n8", name: "Divya T.", photo: "/assets/nannies/nanny-08.svg", rating: 4.7, reviews: 7, experienceYears: 3, languages: ["Kannada", "Hindi"] },
+  { id: "n1", name: "Akka Mahadevi B.", photo: "/assets/nannies/nanny-01.svg", role: "Japa Nanny", experienceYears: 8, languages: ["Kannada", "Hindi"], age: 36, preferredHours: "Live-In", currentLocation: "Bangalore" },
+  { id: "n2", name: "Paravva", photo: "/assets/nannies/nanny-02.svg", role: "Japa Nanny", experienceYears: 7, languages: ["Kannada"], age: 38, preferredHours: "Live-In", currentLocation: "Bangalore" },
+  { id: "n3", name: "Uma GP", photo: "/assets/nannies/nanny-03.svg", role: "Nanny", experienceYears: 4, languages: ["Kannada", "Hindi"], age: 27, preferredHours: "8–10 hours", currentLocation: "Hulimavu" },
 ];
 
 /** Bangalore areas on the stylised map (coordinates in map units). */
@@ -87,7 +82,7 @@ export function mockNanniesAround(location: MapLocation): NannyMarkerData[] {
       dx,
       dy,
       distanceKm: Math.round((Math.hypot(dx, dy) / 90) * 10) / 10,
-      availableToday: rand() > 0.25,
+      availableToday: false, // confirmed by a coordinator, not live
     };
   }).sort((a, b) => a.distanceKm - b.distanceKm);
 }
