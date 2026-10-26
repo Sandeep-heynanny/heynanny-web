@@ -36,7 +36,7 @@ export function CaregiverSection() {
                   <Image key={n.id} src={n.photo} alt={`${n.name}, HeyNanny caregiver`} width={48} height={48} className="size-11 rounded-full bg-blush ring-2 ring-plum" />
                 ))}
               </div>
-              <LinkButton href={CAREGIVER_APPLY_HREF} target="_blank" rel="noopener noreferrer" variant="milk" size="md" arrow>
+              <LinkButton href={CAREGIVER_APPLY_HREF} variant="milk" size="md" arrow>
                 Become a caregiver
               </LinkButton>
             </div>

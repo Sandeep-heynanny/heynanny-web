@@ -53,3 +53,20 @@ env:
   - variable: CASHFREE_CLIENT_SECRET
     secret: CASHFREE_CLIENT_SECRET
     availability: [RUNTIME]
+
+  # ---------------- Mobile app sign-in (MSG91 OTP) ----------------
+  # Used by /api/app/otp/* for the HeyNanny app. Create the secrets first, then
+  # uncomment (a deploy fails if a listed secret doesn't exist):
+  #   firebase apphosting:secrets:set MSG91_AUTH_KEY
+  #   firebase apphosting:secrets:set MSG91_OTP_TEMPLATE_ID
+  #   firebase apphosting:secrets:grantaccess MSG91_AUTH_KEY,MSG91_OTP_TEMPLATE_ID --backend hey-nanny
+  # - variable: MSG91_AUTH_KEY
+  #   secret: MSG91_AUTH_KEY
+  #   availability: [RUNTIME]
+  # - variable: MSG91_OTP_TEMPLATE_ID
+  #   secret: MSG91_OTP_TEMPLATE_ID
+  #   availability: [RUNTIME]
+  # Optional fixed login for App Store / Play Store review ("phone:code"):
+  # - variable: APP_TEST_LOGINS
+  #   secret: APP_TEST_LOGINS
+  #   availability: [RUNTIME]

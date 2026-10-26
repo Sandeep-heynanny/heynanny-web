@@ -63,7 +63,7 @@ export const CAREGIVER_BENEFITS = [
 ] as const;
 
 /** Caregiver information + application PDF (opens in a new tab). */
-export const CAREGIVER_APPLY_HREF = "/caregivers/HeyNanny-Become-a-Caregiver.pdf";
+export const CAREGIVER_APPLY_HREF = "/become-a-caregiver";
 
 /**
  * PLACEHOLDER testimonials from the design. Replace with real, consented
@@ -139,22 +139,12 @@ export const FAQS = [
 
 export const FOOTER_COLUMNS = [
   {
-    title: "Nannies in Bengaluru",
-    links: [
-      { label: "HSR Layout", href: "/nanny-in-hsr-layout" },
-      { label: "Koramangala", href: "/nanny-in-koramangala" },
-      { label: "Bellandur", href: "/nanny-in-bellandur" },
-      { label: "BTM Layout", href: "/nanny-in-btm-layout" },
-      { label: "Electronic City", href: "/nanny-in-electronic-city" },
-      { label: "Sarjapur Road", href: "/nanny-in-sarjapur-road" },
-    ],
-  },
-  {
     title: "Services",
     links: [
-      { label: "Live-In Nanny", href: "/live-in-nanny-bangalore" },
-      { label: "Day Nanny", href: "/day-nanny-bangalore" },
-      { label: "Japa Care", href: "/japa-nanny-bangalore" },
+      { label: "Nanny services in Bangalore", href: "/nanny-services-bangalore" },
+      { label: "Live-In Nanny", href: "/#plans" },
+      { label: "Day Nanny", href: "/#plans" },
+      { label: "Japa Care", href: "/#plans" },
       { label: "Flexi Care", href: "/#plans" },
       { label: "Elderly Care — Coming Soon", href: "/#services" },
     ],
@@ -163,9 +153,9 @@ export const FOOTER_COLUMNS = [
     title: "Company",
     // TODO: point to real pages once they exist.
     links: [
-      { label: "About Us", href: "#" },
-      { label: "Safety", href: "/#safety" },
-      { label: "Become a caregiver", href: "/#caregivers" },
+      { label: "About Us", href: "/about" },
+      { label: "Safety", href: "/safety" },
+      { label: "Become a caregiver", href: "/become-a-caregiver" },
       { label: "Blog", href: "#" },
     ],
   },
@@ -174,7 +164,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: "Help Center", href: "/#faq" },
       { label: "WhatsApp: +91 72049 51999", href: "https://wa.me/917204951999" },
-      { label: "Contact Us", href: "mailto:help@heynanny.in" },
+      { label: "Contact Us", href: "https://wa.me/917204951999?text=Hi%20HeyNanny%2C%20I%20have%20a%20question." },
       { label: "FAQ", href: "/#faq" },
       { label: "Terms & Conditions", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy-policy" },

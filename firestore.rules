@@ -34,6 +34,12 @@ service cloud.firestore {
       return signedIn() && role() in ["ops", "admin"] && isStaffAccount();
     }
 
+    // Mobile app customers sign in with phone OTP (MSG91, via /api/app/otp/verify),
+    // which sets a `phone` custom claim like "+919876543210".
+    function ownsPhone(phone) {
+      return signedIn() && phone is string && request.auth.token.get("phone", "") == phone;
+    }
+
     function isAdmin() {
       return signedIn() && role() == "admin" && isStaffAccount();
     }
@@ -58,7 +64,10 @@ service cloud.firestore {
 
     // ---------------- bookings ----------------
     match /bookings/{bookingId} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      // Owner (website, anonymous uid), the app customer with the same phone, or staff.
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid
+        || ownsPhone(resource.data.customer.phone)
+        || isStaff());
 
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
@@ -73,9 +82,11 @@ service cloud.firestore {
         && request.resource.data.pricing.totalAmount > 0
         && !("ops" in request.resource.data);
 
-      // Ops dashboard: workflow fields only.
+      // Ops dashboard: workflow fields only. `assignment` is the nanny shown in the
+      // customer app: { nanny: {...}, replacement: {...} | null }.
       allow update: if isStaff()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "updatedAt"])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "assignment", "updatedAt"])
+        && request.resource.data.get("assignment", {}).keys().hasOnly(["nanny", "replacement", "updatedAt"])
         && request.resource.data.status in ["pending", "contacted", "confirmed", "cancelled", "completed"]
         && request.resource.data.get("ops", {}).keys().hasOnly(
              ["notes", "assignedTo", "updatedBy", "contactedAt", "confirmedAt", "cancelledAt", "completedAt"])
@@ -83,6 +94,36 @@ service cloud.firestore {
         && request.resource.data.get("ops", {}).get("notes", "").size() <= 5000;
 
       allow delete: if isAdmin();
+
+      // ---- Care days: bookings/{bookingId}/days/{YYYY-MM-DD} ----
+      // Status, check-in/out and live location are written by staff (later the
+      // nanny app). The family (app user with the booking's phone) can read
+      // them and set only their own attendance mark in `family`.
+      match /days/{day} {
+        function bookingPhone() {
+          return get(/databases/$(database)/documents/bookings/$(bookingId)).data.customer.phone;
+        }
+        function validFamilyMark() {
+          return request.resource.data.family.keys().hasOnly(["status", "note", "at"])
+            && request.resource.data.family.status in ["present", "absent", "off"]
+            && (request.resource.data.family.get("note", null) == null
+                || (request.resource.data.family.note is string && request.resource.data.family.note.size() <= 300))
+            && request.resource.data.family.at == request.time;
+        }
+
+        allow read: if isStaff() || ownsPhone(bookingPhone());
+
+        allow create: if ownsPhone(bookingPhone())
+          && day.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+          && request.resource.data.keys().hasOnly(["family"])
+          && validFamilyMark();
+
+        allow update: if ownsPhone(bookingPhone())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["family"])
+          && validFamilyMark();
+
+        allow create, update, delete: if isStaff();
+      }
     }
 
     // ---------------- WhatsApp enquiries ----------------
@@ -93,11 +134,14 @@ service cloud.firestore {
         && request.resource.data.status == "new"
         && request.resource.data.channel == "whatsapp_form"
         && request.resource.data.keys().hasOnly(
-             ["userId", "channel", "status", "careType", "when", "area", "phone", "leadSource", "page", "createdAt"])
+             ["userId", "channel", "status", "careType", "when", "area", "phone", "email", "leadSource", "page", "createdAt"])
         && request.resource.data.phone is string && request.resource.data.phone.matches("^[6-9][0-9]{9}$")
         && request.resource.data.careType is string && request.resource.data.careType.size() <= 60
         && request.resource.data.when is string && request.resource.data.when.size() <= 60
         && request.resource.data.area is string && request.resource.data.area.size() <= 120
+        && (request.resource.data.get("email", null) == null
+            || (request.resource.data.email is string && request.resource.data.email.size() <= 120
+                && request.resource.data.email.matches("^[^ @]+@[^ @]+[.][^ @]+$")))
         && request.resource.data.createdAt == request.time;
 
       allow read: if isStaff();

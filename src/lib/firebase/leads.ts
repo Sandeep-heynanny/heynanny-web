@@ -3,7 +3,7 @@ import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { getLeadSource } from "@/lib/analytics";
 import { firestore } from "@/lib/firebase/client";
 
-export type WhatsappLeadInput = { careType: string; when: string; area: string; phone: string };
+export type WhatsappLeadInput = { careType: string; when: string; area: string; phone: string; email: string };
 
 /**
  * Save a WhatsApp enquiry as a `leads` document so ops can follow up even if
@@ -18,6 +18,7 @@ export async function saveWhatsappLead(input: WhatsappLeadInput, userId: string)
     when: input.when,
     area: input.area,
     phone: input.phone,
+    email: input.email || null,
     leadSource: getLeadSource(),
     page: typeof window !== "undefined" ? window.location.pathname : null,
     createdAt: serverTimestamp(),

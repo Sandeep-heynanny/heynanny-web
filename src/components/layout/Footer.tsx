@@ -51,14 +51,18 @@ export function Footer() {
               ))}
             </ul>
           </div>
-          <div className="grid grid-cols-2 gap-8 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-8 lg:grid-cols-3">
             {FOOTER_COLUMNS.map((col) => (
               <nav key={col.title} aria-label={col.title}>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-deep">{col.title}</p>
                 <ul className="mt-4 space-y-2.5 text-sm">
                   {col.links.map((l) => (
                     <li key={l.label}>
-                      <a href={l.href} className="text-muted transition hover:text-plum">
+                      <a
+                        href={l.href}
+                        className="text-muted transition hover:text-plum"
+                        {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      >
                         {l.label}
                       </a>
                     </li>
