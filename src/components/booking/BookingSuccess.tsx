@@ -70,7 +70,8 @@ export function BookingSuccess({
           <li className="flex gap-2">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
             <span>
-              Our team will call you on <span className="font-semibold text-plum">{formatPhone(booking.customer.phone)}</span> to set up nanny interviews
+              Our team will call you on <span className="font-semibold text-plum">{formatPhone(booking.customer.phone)}</span>{" "}
+              {service?.quoteOnly ? "to confirm the day rate for your location and your caregiver" : "to set up nanny interviews"}
             </span>
           </li>
         </ul>
@@ -91,9 +92,6 @@ export function BookingSuccess({
         </p>
       </div>
 
-      {!requestOnly && (
-        <p className="mt-6 rounded-full bg-beige px-3 py-1 text-xs font-medium text-muted">Demo mode · no payment was taken</p>
-      )}
 
       <Button size="lg" className="mt-8 w-full" onClick={onDone}>
         Done

@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
 import { ApplyButtons } from "@/components/info/ApplyButtons";
+import { SalaryGuide } from "@/components/info/SalaryGuide";
 
 /**
  * Tiny Markdown renderer for the info pages (server only, no dependencies).
  * Supports: ## / ### headings, paragraphs, "- " and "1. " lists, "> " callouts,
  * "| a | b |" tables (first row = header), **bold**, [text](url), bare emails,
- * and the [[apply]] button token.
+ * and the [[apply]] / [[salaries]] tokens.
  */
 export type Heading = { id: string; text: string };
 
@@ -55,7 +56,8 @@ type Block =
   | { t: "h2" | "h3" | "p"; text: string }
   | { t: "ul" | "ol" | "quote"; items: string[] }
   | { t: "table"; rows: string[][] }
-  | { t: "apply" };
+  | { t: "apply" }
+  | { t: "salaries" };
 
 function parse(md: string): Block[] {
   const blocks: Block[] = [];
@@ -69,6 +71,9 @@ function parse(md: string): Block[] {
     }
     if (line === "[[apply]]") {
       blocks.push({ t: "apply" });
+      i++;
+    } else if (line === "[[salaries]]") {
+      blocks.push({ t: "salaries" });
       i++;
     } else if (line.startsWith("### ")) {
       blocks.push({ t: "h3", text: line.slice(4) });
@@ -194,6 +199,8 @@ export function Markdown({ source }: { source: string }) {
               </div>
             );
           }
+          case "salaries":
+            return <SalaryGuide key={i} />;
           case "apply":
             return (
               <div key={i} className="mt-6">

@@ -8,8 +8,7 @@ import { inputClasses } from "@/components/ui/FormField";
 import { whatsappUrl } from "@/config/contact";
 import { DEFAULT_LOCATION } from "@/config/nannies";
 import { track } from "@/lib/analytics";
-import { saveWhatsappLead } from "@/lib/firebase/leads";
-import { useAuth } from "@/providers/AuthProvider";
+import { prepareEnquiry, submitEnquiryThenOpenWhatsApp } from "@/lib/firebase/leads";
 import { useBooking } from "@/providers/BookingProvider";
 import { useDiscovery } from "@/providers/DiscoveryProvider";
 
@@ -56,18 +55,20 @@ function cleanPhone(raw: string) {
  * records a `generate_lead` conversion (method: whatsapp).
  */
 export function WhatsAppLead() {
-  const { getRequestUid } = useAuth();
   const { isOpen: bookingOpen } = useBooking();
   const { location } = useDiscovery();
   const detectedArea = location.id === DEFAULT_LOCATION.id ? "" : location.name.replace(/^Near /, "");
 
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
   const [careType, setCareType] = useState("");
   const [when, setWhen] = useState("");
   const [area, setArea] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [waText, setWaText] = useState<string | null>(null); // set once the enquiry is saved
   const id = useId();
   const areaValue = area ?? (detectedArea === "Your location" ? "" : detectedArea);
 
@@ -82,9 +83,10 @@ export function WhatsAppLead() {
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, []);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const p = cleanPhone(phone);
+    if (!name.trim()) return setError("Please enter your name.");
     if (!careType) return setError("Please choose the type of care.");
     if (!areaValue.trim()) return setError("Please enter your area.");
     if (!p) return setError("Please enter a valid 10-digit mobile number.");
@@ -92,9 +94,9 @@ export function WhatsAppLead() {
     if (mail === null) return setError("Please check your email address.");
     setError(null);
 
-    const lead = { careType, when: when || "Not specified", area: areaValue.trim().slice(0, 120), phone: p, email: mail };
+    const lead = { name: name.trim().slice(0, 80), careType, when: when || "Not specified", area: areaValue.trim().slice(0, 120), phone: p, email: mail };
     const text = [
-      "Hi HeyNanny, I'm looking for a caregiver.",
+      `Hi HeyNanny Team, I'm ${lead.name} and I'm looking for a caregiver.`,
       `Care type: ${lead.careType}`,
       `Needed: ${lead.when}`,
       `Area: ${lead.area}`,
@@ -102,13 +104,17 @@ export function WhatsAppLead() {
       ...(lead.email ? [`Email: ${lead.email}`] : []),
     ].join("\n");
 
-    // Open WhatsApp first (inside the click) so browsers don't block it.
-    window.open(whatsappUrl(text), "_blank", "noopener,noreferrer");
-    track("generate_lead", { method: "whatsapp", care_type: lead.careType, needed: lead.when });
-    getRequestUid()
-      .then((uid) => saveWhatsappLead(lead, uid))
-      .catch(() => undefined);
-    setOpen(false);
+    setSending(true);
+    try {
+      // Saves to Firebase + Kylas first, then opens WhatsApp.
+      await submitEnquiryThenOpenWhatsApp(lead, "whatsapp_form", whatsappUrl(text));
+      track("generate_lead", { method: "whatsapp", care_type: lead.careType, needed: lead.when });
+      setWaText(text);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
   };
 
   if (bookingOpen) return null;
@@ -141,10 +147,49 @@ export function WhatsAppLead() {
             transition={{ duration: 0.18 }}
             className="fixed inset-x-4 bottom-40 z-40 max-h-[calc(100dvh-12rem)] overflow-y-auto rounded-3xl border border-line bg-paper p-5 shadow-lift sm:inset-x-auto sm:right-6 sm:w-[340px] md:bottom-24"
           >
+            {waText !== null ? (
+              <div className="py-4 text-center">
+                <p className="font-display text-xl text-plum">Thank you!</p>
+                <p className="mt-1.5 text-sm text-muted">We&apos;ve received your details and opened WhatsApp. Press send there, and the HeyNanny Team will reply shortly.</p>
+                <a
+                  href={whatsappUrl(waText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track("whatsapp_open", { from: "lead_thanks" })}
+                  className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#1fb957]"
+                >
+                  <WhatsAppIcon className="size-5" />
+                  Open WhatsApp again
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setWaText(null);
+                  }}
+                  className="mt-3 text-sm font-semibold text-plum underline decoration-rose underline-offset-4"
+                >
+                  Close
+                </button>
+              </div>
+            ) : (
+            <>
             <p className="font-display text-lg text-plum">Find a nanny on WhatsApp</p>
-            <p className="mt-0.5 text-xs text-muted">Share a few details and our team will reply on WhatsApp.</p>
+            <p className="mt-0.5 text-xs text-muted">Share a few details and the HeyNanny Team will reply on WhatsApp.</p>
 
-            <form onSubmit={submit} noValidate className="mt-4 space-y-3">
+            <form onSubmit={submit} onFocus={() => void prepareEnquiry().catch(() => undefined)} noValidate className="mt-4 space-y-3">
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-ink">Your name</span>
+                <input
+                  className={inputClasses}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Priya"
+                  autoComplete="name"
+                  maxLength={80}
+                  required
+                />
+              </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold text-ink">Type of care</span>
                 <select className={inputClasses} value={careType} onChange={(e) => setCareType(e.target.value)} required>
@@ -212,12 +257,15 @@ export function WhatsAppLead() {
               )}
               <button
                 type="submit"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#1fb957] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
+                disabled={sending}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#1fb957] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
               >
                 <WhatsAppIcon className="size-5" />
-                Continue on WhatsApp
+                {sending ? "Sending…" : "Continue on WhatsApp"}
               </button>
             </form>
+            </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

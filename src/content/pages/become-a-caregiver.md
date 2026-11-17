@@ -54,6 +54,8 @@ Support newborn babies and mothers during the postnatal period, based on relevan
 
 Explore flexible and short-duration caregiving opportunities when this service becomes available.
 
+[[salaries]]
+
 ## Who Can Apply?
 
 We welcome applicants who:

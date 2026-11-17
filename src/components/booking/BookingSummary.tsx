@@ -25,7 +25,7 @@ export function PriceDetails({ price, planLabel, quoteOnly = false }: { price: P
         </dl>
       ) : null}
       {price && quoteOnly && (
-        <p className="mt-2 text-xs text-muted">Final price depends on distance and service location. Our team confirms it with you before booking.</p>
+        <p className="mt-2 text-xs text-muted">You pay this starting price now. The final day rate depends on distance and location; our team confirms any difference with you.</p>
       )}
       {price ? null : (
         <p className="mt-2 text-muted">Choose a plan to see your price.</p>

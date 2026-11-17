@@ -1,0 +1,7 @@
+node_modules/
+lib/
+# Deploy-time parameters (spreadsheet ID etc.). Copy .env.example to .env.
+.env
+.env.*
+!.env.example
+.secret.local

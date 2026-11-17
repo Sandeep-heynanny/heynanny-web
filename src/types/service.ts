@@ -48,8 +48,8 @@ export type Service = {
   /** Optional care-type preference picker (Baby Care). Doesn't change the price. */
   careTypes?: CareTypeOption[];
   /**
-   * Price depends on distance/location, so it's confirmed by the team before
-   * booking: always booked as a request, never paid online.
+   * Price depends on distance/location: the starting price is paid online and
+   * the team confirms any difference afterwards.
    */
   quoteOnly?: boolean;
   /** Short note under the price for quote-only services. */
@@ -58,6 +58,12 @@ export type Service = {
   planIsCareType?: boolean;
   /** Fixed care type for this service (Day Nanny → "day", Live-In Nanny → "live-in"). */
   fixedCareType?: string;
+  /**
+   * Nanny's monthly salary, shown beside the plan fee so families don't read the
+   * plan price as the salary (e.g. "from ₹24,000/month"). Paid by the family
+   * directly to the nanny; figures from the salary guide (src/config/salaries.ts).
+   */
+  nannySalary?: string;
   /** Firestore service id when it differs from `id` (Day/Live-In → "baby-care"). */
   storedAs?: StoredServiceId;
 };

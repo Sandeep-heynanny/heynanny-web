@@ -1,0 +1,89 @@
+/**
+ * HeyNanny Cloud Functions (codebase "leads"): Meta lead ads → ops dashboard.
+ *
+ *   metaLeadsWebhook   HTTPS endpoint subscribed to the Page's `leadgen` webhook.
+ *                      Verifies Meta's signature, fetches the lead from the Graph API
+ *                      and saves it to Firestore `leads/meta_<leadId>`.
+ *   sweepMetaLeads     Every 15 minutes: saves any lead from the last 48 hours that a
+ *                      webhook missed. Saving is idempotent, so the two never duplicate.
+ *
+ * Separate from the "payments" codebase so payment deploys never depend on Meta setup.
+ */
+import { initializeApp, getApps } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import * as logger from "firebase-functions/logger";
+import { defineSecret, defineString } from "firebase-functions/params";
+import { onRequest } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+
+import { MetaGraph } from "./meta/graph.js";
+import { ingestLeadById, sweepRecentLeads, type IngestDeps } from "./meta/ingest.js";
+import { FirestoreMetaLeadStore } from "./meta/store.js";
+import { handleMetaWebhook } from "./meta/webhook-handler.js";
+
+if (!getApps().length) initializeApp();
+
+const REGION = "asia-south1";
+
+const META_APP_SECRET = defineSecret("META_APP_SECRET");
+const META_PAGE_ACCESS_TOKEN = defineSecret("META_PAGE_ACCESS_TOKEN");
+const META_VERIFY_TOKEN = defineSecret("META_VERIFY_TOKEN");
+const META_PAGE_ID = defineString("META_PAGE_ID", { description: "Facebook Page ID whose lead forms feed the ops dashboard" });
+const META_GRAPH_VERSION = defineString("META_GRAPH_VERSION", { default: "v26.0" });
+
+const SECRETS = [META_APP_SECRET, META_PAGE_ACCESS_TOKEN, META_VERIFY_TOKEN];
+
+let deps: IngestDeps | null = null;
+function ingestDeps(): IngestDeps {
+  deps ??= {
+    graph: new MetaGraph(META_PAGE_ACCESS_TOKEN.value(), META_APP_SECRET.value(), META_GRAPH_VERSION.value()),
+    store: new FirestoreMetaLeadStore(getFirestore()),
+    now: () => new Date(),
+    logger,
+    formNames: new Map(),
+  };
+  return deps;
+}
+
+export const metaLeadsWebhook = onRequest(
+  {
+    region: REGION,
+    secrets: SECRETS,
+    invoker: "public", // Meta calls it; every POST is signature-checked.
+    maxInstances: 5,
+    concurrency: 20,
+    memory: "256MiB",
+    timeoutSeconds: 30,
+  },
+  async (req, res) => {
+    const result = await handleMetaWebhook(
+      { method: req.method, query: req.query as Record<string, unknown>, rawBody: req.rawBody, signature: req.get("x-hub-signature-256") },
+      {
+        appSecret: META_APP_SECRET.value(),
+        verifyToken: META_VERIFY_TOKEN.value(),
+        pageId: META_PAGE_ID.value(),
+        ingest: (leadId, pageId) => ingestLeadById(leadId, pageId, ingestDeps()),
+        logger,
+      },
+    );
+    if (typeof result.body === "string") res.status(result.status).type("text/plain").send(result.body);
+    else res.status(result.status).json(result.body);
+  },
+);
+
+export const sweepMetaLeads = onSchedule(
+  {
+    region: REGION,
+    secrets: SECRETS,
+    schedule: "every 15 minutes",
+    timeZone: "Asia/Kolkata",
+    maxInstances: 1,
+    memory: "256MiB",
+    timeoutSeconds: 120,
+    retryCount: 0,
+  },
+  async () => {
+    const counts = await sweepRecentLeads(META_PAGE_ID.value(), 48, ingestDeps());
+    if (counts.created || counts.failed) logger.info("meta: sweep", counts);
+  },
+);

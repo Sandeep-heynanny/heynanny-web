@@ -54,6 +54,16 @@ export const INFO_PAGES = {
       "Join HeyNanny as a day nanny, live-in nanny or Japa nanny. Training, job matching to your preferences and support through joining.",
     cta: "apply",
   },
+  terms: {
+    slug: "terms",
+    eyebrow: "Legal",
+    title: "Terms & Conditions",
+    subtitle: "HeyNanny — Evernurture Care Technologies Private Limited",
+    metaTitle: "Terms & Conditions | HeyNanny",
+    metaDescription:
+      "Terms for HeyNanny bookings: plans and fees, caregiver matching, interviews, joining, salaries, replacements, plan validity and liability.",
+    legal: { effectiveDate: "21 October 2026" },
+  },
   "privacy-policy": {
     slug: "privacy-policy",
     eyebrow: "Legal",

@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { BehaviourSpecialist } from "@/components/training/BehaviourSpecialist";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { TRAINING_MODULES } from "@/config/content";
@@ -59,6 +60,8 @@ export function TrainingSection() {
             </li>
           ))}
         </ul>
+
+        <BehaviourSpecialist />
       </div>
     </section>
   );

@@ -6,6 +6,22 @@ import type { Service } from "@/types/service";
 
 function PriceLine({ service }: { service: Service }) {
   if (service.price === undefined) return null;
+  // Plans: say the price is HeyNanny's fee and show the nanny's salary beside it,
+  // so the two aren't confused. Flexi Care keeps its per-day price.
+  if (service.nannySalary) {
+    return (
+      <div className="mt-1.5">
+        <p className="flex flex-wrap items-baseline gap-x-1.5">
+          <span className="text-[0.68rem] text-muted">HeyNanny fee {service.priceFrom ? "from" : ""}</span>
+          <span className="text-[0.82rem] font-bold text-plum">{formatRs(service.price, false)}</span>
+          <span className="text-[0.68rem] text-muted">+ GST</span>
+        </p>
+        <p className="text-[0.68rem] text-muted">
+          Nanny salary <span className="font-semibold text-plum">{service.nannySalary}</span>
+        </p>
+      </div>
+    );
+  }
   return (
     <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
       <span className="text-[0.82rem] font-bold text-plum">
@@ -56,7 +72,7 @@ export function ServiceCard({ service, onBook }: { service: Service; onBook: (se
     <button
       type="button"
       onClick={() => onBook(service)}
-      aria-label={`Book ${service.name}${service.price !== undefined ? `, ${service.priceFrom ? "from " : ""}${formatRs(service.price, false)} plus GST` : ""}`}
+      aria-label={`Book ${service.name}${service.price !== undefined ? `, ${service.nannySalary ? "HeyNanny fee " : ""}${service.priceFrom ? "from " : ""}${formatRs(service.price, false)} plus GST${service.nannySalary ? `, nanny salary ${service.nannySalary}` : ""}` : ""}`}
       className="group relative flex h-full w-full flex-col rounded-[18px] border border-line bg-paper p-2.5 text-left shadow-soft transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-[3px] hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
     >
       <div className="relative overflow-hidden rounded-[14px] bg-blush">

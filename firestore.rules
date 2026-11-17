@@ -7,7 +7,10 @@ rules_version = '2';
 // - Customers can create a booking only as "pending" and can never mark it
 //   paid/confirmed. The website signs customers in anonymously for this.
 // - Staff (ops dashboard) are @heynanny.in Google accounts with a `role`
-//   custom claim ("ops" or "admin"), set with heynanny-ops/scripts/set-role.mjs.
+//   custom claim, set with heynanny-ops/scripts/set-role.mjs:
+//     admin (everything), manager (everything except payments),
+//     sales (enquiries; "ops" is the old name), servicing (servicing + nannies),
+//     supply (nannies only).
 //   Nobody can give themselves a role: claims are only set with the Admin SDK.
 // - Staff can read all bookings but change only the ops workflow fields
 //   (status, ops.*, updatedAt), never prices, customer details or payment.
@@ -30,8 +33,9 @@ service cloud.firestore {
         && request.auth.token.get("email_verified", false) == true;
     }
 
+    // Enquiries side: sales team ("ops" = old name), managers, admins.
     function isStaff() {
-      return signedIn() && role() in ["ops", "admin"] && isStaffAccount();
+      return signedIn() && role() in ["sales", "ops", "manager", "admin"] && isStaffAccount();
     }
 
     // Mobile app customers sign in with phone OTP (MSG91, via /api/app/otp/verify),
@@ -42,6 +46,18 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn() && role() == "admin" && isStaffAccount();
+    }
+
+    // Servicing team (role "servicing"), managers and admins: nanny database and
+    // servicing cases. The ops (enquiries) team can't see nanny data.
+    // Managers see everything except payments (cashfreePayments / cashfreeRefunds are isAdmin).
+    function isServicing() {
+      return signedIn() && role() in ["servicing", "manager", "admin"] && isStaffAccount();
+    }
+
+    // Nanny database: servicing team, supply team (nannies only), managers, admins.
+    function isNannyTeam() {
+      return signedIn() && role() in ["servicing", "supply", "manager", "admin"] && isStaffAccount();
     }
 
     // ---------------- users ----------------
@@ -93,6 +109,11 @@ service cloud.firestore {
         && request.resource.data.get("ops", {}).get("updatedBy", request.auth.token.email) == request.auth.token.email
         && request.resource.data.get("ops", {}).get("notes", "").size() <= 5000;
 
+      // Servicing team: only the placed nanny shown in the customer app.
+      allow update: if isServicing()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["assignment", "updatedAt"])
+        && request.resource.data.get("assignment", {}).keys().hasOnly(["nanny", "replacement", "updatedAt"]);
+
       allow delete: if isAdmin();
 
       // ---- Care days: bookings/{bookingId}/days/{YYYY-MM-DD} ----
@@ -134,8 +155,10 @@ service cloud.firestore {
         && request.resource.data.status == "new"
         && request.resource.data.channel == "whatsapp_form"
         && request.resource.data.keys().hasOnly(
-             ["userId", "channel", "status", "careType", "when", "area", "phone", "email", "leadSource", "page", "createdAt"])
+             ["userId", "channel", "status", "name", "careType", "when", "area", "phone", "email", "leadSource", "page", "createdAt"])
         && request.resource.data.phone is string && request.resource.data.phone.matches("^[6-9][0-9]{9}$")
+        && (request.resource.data.get("name", null) == null
+            || (request.resource.data.name is string && request.resource.data.name.size() <= 80))
         && request.resource.data.careType is string && request.resource.data.careType.size() <= 60
         && request.resource.data.when is string && request.resource.data.when.size() <= 60
         && request.resource.data.area is string && request.resource.data.area.size() <= 120
@@ -147,7 +170,15 @@ service cloud.firestore {
       allow read: if isStaff();
       allow update: if isStaff()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "updatedAt"]);
+      // Only admins (role "admin") can delete enquiries, from the ops dashboard.
       allow delete: if isAdmin();
+    }
+
+    // ---------------- staff ----------------
+    // Ops "Assigned to" list. Written only by heynanny-ops `npm run role` (Admin SDK).
+    match /staff/{uid} {
+      allow read: if isStaff() || isNannyTeam();
+      allow write: if false;
     }
 
     // ---------------- catalogue ----------------
@@ -156,9 +187,51 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ---------------- nannies ----------------
+    // Caregiver database, managed in the ops dashboard (Nannies page). Servicing
+    // and supply teams, managers and admins only: it holds phone numbers and
+    // internal notes. Only admins delete. Customers
+    // see the profile fields copied onto their servicing case instead.
     match /nannies/{nannyId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow read: if isNannyTeam();
+      allow create, update: if isNannyTeam()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.status in ["available", "interviewing", "placed", "on_leave", "inactive"]
+        && request.resource.data.get("notes", "").size() <= 5000;
+      allow delete: if isAdmin();
+    }
+
+    // ---------------- servicing ----------------
+    // One case per paying customer: profiles shared → shortlist/interviews →
+    // approved → placed. Created by the payments Cloud Function (Admin SDK) when a
+    // payment succeeds, or by staff by hand. The customer (phone owner) can read
+    // their case in the app; internal notes live in the staff-only subcollection.
+    match /servicing/{caseId} {
+      allow read: if isServicing() || ownsPhone(resource.data.customer.phone);
+      allow create, update: if isServicing()
+        && request.resource.data.customer.phone is string
+        && request.resource.data.customer.phone.matches("^[+]91[6-9][0-9]{9}$")
+        && request.resource.data.stage in ["new", "profiles_shared", "interviews", "approved", "placed", "on_hold", "cancelled"];
+      allow delete: if isAdmin();
+
+      match /internal/{docId} {
+        allow read, write: if isServicing();
+      }
+    }
+
+    // ---------------- Cashfree payments (reporting) ----------------
+    // Written only by the cashfreeWebhook Cloud Function (Admin SDK). Only admins
+    // can read them (ops dashboard → Payments); nobody can write from a browser.
+    match /cashfreePayments/{paymentId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Cashfree refunds: written by the cashfreeWebhook function and the ops
+    // dashboard's import (both Admin SDK). Admins only.
+    match /cashfreeRefunds/{refundId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // Everything else is closed by default.

@@ -143,8 +143,8 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
   const plan = getPlan(service, planId);
   const couponCode = useWatch({ control, name: "couponCode" });
   const price = plan ? priceFor(service, plan, couponCode) : null;
-  // Pay online only when payments are on and the price is fixed (Flexi Care is confirmed by phone).
-  const payOnline = PAYMENTS_ENABLED && !service?.quoteOnly;
+  // Flexi Care pays its starting price online too; any distance difference is settled by the team.
+  const payOnline = PAYMENTS_ENABLED;
   const PROCESSING_COPY = processingCopy(payOnline);
   const errorCount = Object.keys(formState.errors).filter((k) => k !== "root").length;
 

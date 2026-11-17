@@ -179,7 +179,7 @@ export function BookingForm({ onSubmit }: { onSubmit: (e: React.FormEvent<HTMLFo
               />
               <span>
                 <span className="block font-bold">The price may differ based on distance</span>
-                {service.priceNote} I understand HeyNanny will confirm the final price with me before booking.
+                {service.priceNote} I pay the starting price now and understand HeyNanny will confirm any difference for my location with me.
               </span>
             </label>
           )}

@@ -1,12 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Terms & Conditions is still the signed PDF in public/legal/.
   async redirects() {
     return [
-      { source: "/terms", destination: "/legal/HeyNanny-Terms-and-Conditions.pdf", permanent: false },
-      // Privacy, refund, safety, about and caregiver info are web pages now (src/content/pages);
+      // Terms, privacy, refund, safety, about and caregiver info are web pages now (src/content/pages);
       // the old PDF links forward to them.
+      { source: "/legal/HeyNanny-Terms-and-Conditions.pdf", destination: "/terms", permanent: true },
       { source: "/legal/HeyNanny-Privacy-Policy.pdf", destination: "/privacy-policy", permanent: true },
       { source: "/legal/HeyNanny-Refund-and-Cancellation-Policy.pdf", destination: "/refund-policy", permanent: true },
       { source: "/caregivers/HeyNanny-Become-a-Caregiver.pdf", destination: "/become-a-caregiver", permanent: true },

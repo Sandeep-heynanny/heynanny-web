@@ -2,6 +2,41 @@
   "firestore": {
     "rules": "firestore.rules"
   },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "payments",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    },
+    {
+      "source": "functions-leads",
+      "codebase": "leads",
+      "runtime": "nodejs22",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ],
   "apphosting": [
     {
       "backendId": "hey-nanny",
@@ -16,7 +51,10 @@
         "firebase-debug.log",
         "firebase-debug.*.log",
         "media",
-        ".env.local"
+        ".env.local",
+        "functions",
+        "functions-leads",
+        "_to_delete"
       ]
     }
   ]

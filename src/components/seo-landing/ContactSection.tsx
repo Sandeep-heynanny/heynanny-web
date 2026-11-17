@@ -7,8 +7,7 @@ import { inputClasses } from "@/components/ui/FormField";
 import { CARE_TYPES, WhatsAppIcon } from "@/components/whatsapp/WhatsAppLead";
 import { WHATSAPP_NUMBER, whatsappUrl } from "@/config/contact";
 import { track } from "@/lib/analytics";
-import { saveWhatsappLead } from "@/lib/firebase/leads";
-import { useAuth } from "@/providers/AuthProvider";
+import { prepareEnquiry, submitEnquiryThenOpenWhatsApp } from "@/lib/firebase/leads";
 
 const cleanPhone = (raw: string) => {
   const d = raw.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
@@ -23,22 +22,25 @@ const cleanEmail = (raw: string) => {
 const CALL_DISPLAY = `+91 ${WHATSAPP_NUMBER.slice(2, 7)} ${WHATSAPP_NUMBER.slice(7)}`;
 
 /**
- * "Contact us" on the Google landing page. Saves a `leads` doc (same as the
- * floating WhatsApp form, so ops sees it) and opens WhatsApp with the details.
+ * "Contact us" on the Google landing page. Opens WhatsApp with the details
+ * and sends the enquiry to /api/leads (Firestore + Kylas CRM).
  */
 export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const dark = tone === "dark";
-  const { getRequestUid } = useAuth();
+  const [name, setName] = useState("");
   const [careType, setCareType] = useState("");
   const [area, setArea] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [waText, setWaText] = useState("");
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const p = cleanPhone(phone);
+    if (!name.trim()) return setError("Please enter your name.");
     if (!careType) return setError("Please choose the type of care.");
     if (!area.trim()) return setError("Please enter your area.");
     if (!p) return setError("Please enter a valid 10-digit mobile number.");
@@ -46,20 +48,26 @@ export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
     if (mail === null) return setError("Please check your email address.");
     setError(null);
 
-    const lead = { careType, when: "Not specified", area: area.trim().slice(0, 120), phone: p, email: mail };
+    const lead = { name: name.trim().slice(0, 80), careType, when: "Not specified", area: area.trim().slice(0, 120), phone: p, email: mail };
     const text = [
-      "Hi HeyNanny, I'm looking for a caregiver.",
+      `Hi HeyNanny Team, I'm ${lead.name} and I'm looking for a caregiver.`,
       `Care type: ${lead.careType}`,
       `Area: ${lead.area}`,
       `Phone: ${lead.phone}`,
       ...(lead.email ? [`Email: ${lead.email}`] : []),
     ].join("\n");
-    window.open(whatsappUrl(text), "_blank", "noopener,noreferrer");
-    track("generate_lead", { method: "contact_form", care_type: lead.careType, page: "seo_landing" });
-    getRequestUid()
-      .then((uid) => saveWhatsappLead(lead, uid))
-      .catch(() => undefined);
-    setSent(true);
+    setSending(true);
+    try {
+      // Saves to Firebase + Kylas first, then opens WhatsApp.
+      await submitEnquiryThenOpenWhatsApp(lead, "contact_form", whatsappUrl(text));
+      track("generate_lead", { method: "contact_form", care_type: lead.careType, page: "seo_landing" });
+      setWaText(text);
+      setSent(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -71,7 +79,7 @@ export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
             Talk to us about your family&apos;s needs
           </h2>
           <p className={`mt-3 max-w-md text-[0.98rem] leading-relaxed ${dark ? "text-milk/80" : "text-ink/80"}`}>
-            Tell us what kind of help you need and where you live. Our care team replies on WhatsApp, usually within a few hours, and
+            Tell us what kind of help you need and where you live. The HeyNanny Team replies on WhatsApp, usually within a few hours, and
             shortlists caregivers for you to meet on a video call.
           </p>
           <ul className="mt-6 space-y-3 text-sm">
@@ -85,7 +93,7 @@ export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
             </li>
             <li>
               <a
-                href={whatsappUrl("Hi HeyNanny, I'm looking for a nanny.")}
+                href={whatsappUrl("Hi HeyNanny Team, I'm looking for a nanny.")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`inline-flex items-center gap-3 font-semibold ${dark ? "hover:text-blush" : "text-plum hover:text-rose-deep"}`}
@@ -106,15 +114,29 @@ export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
             <div className="py-6 text-center">
               <p className="font-display text-2xl text-plum">Thank you!</p>
               <p className="mt-2 text-sm text-muted">
-                We&apos;ve opened WhatsApp with your details. Press send there, and our team will get back to you shortly.
+                We&apos;ve received your details and opened WhatsApp. Press send there, and the HeyNanny Team will get back to you shortly.
               </p>
+              <a
+                href={whatsappUrl(waText)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("whatsapp_open", { from: "seo_landing_thanks" })}
+                className="mx-auto mt-5 flex h-12 max-w-xs items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#1fb957]"
+              >
+                <WhatsAppIcon className="size-5" />
+                Open WhatsApp again
+              </a>
               <button type="button" onClick={() => setSent(false)} className="mt-5 text-sm font-semibold text-plum underline decoration-rose underline-offset-4">
                 Send another enquiry
               </button>
             </div>
           ) : (
-            <form onSubmit={submit} noValidate className="space-y-4">
+            <form onSubmit={submit} onFocus={() => void prepareEnquiry().catch(() => undefined)} noValidate className="space-y-4">
               <p className="font-display text-xl text-plum">Request a call back</p>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold">Your name</span>
+                <input className={inputClasses} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Priya" autoComplete="name" maxLength={80} required />
+              </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold">Type of care</span>
                 <select className={inputClasses} value={careType} onChange={(e) => setCareType(e.target.value)} required>
@@ -147,10 +169,11 @@ export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
               )}
               <button
                 type="submit"
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#1fb957] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
+                disabled={sending}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] font-bold text-white transition hover:bg-[#1fb957] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
               >
                 <WhatsAppIcon className="size-5" />
-                Send on WhatsApp
+                {sending ? "Sending…" : "Send on WhatsApp"}
               </button>
               <p className="text-center text-xs text-muted">We only use your number to reply to your enquiry.</p>
             </form>

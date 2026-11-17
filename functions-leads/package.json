@@ -1,0 +1,25 @@
+{
+  "name": "heynanny-functions-leads",
+  "private": true,
+  "description": "HeyNanny Cloud Functions: Meta (Facebook/Instagram) lead ads -> Firestore leads -> ops dashboard",
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "deploy": "firebase deploy --only functions:leads",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.0"
+  }
+}

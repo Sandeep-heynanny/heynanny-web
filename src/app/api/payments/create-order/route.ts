@@ -3,7 +3,6 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
 import { cashfree, cashfreeMode, newOrderId, siteOrigin } from "@/lib/server/cashfree";
-import { serviceForStored } from "@/config/services";
 import { serverPrice } from "@/lib/server/payments";
 
 export const runtime = "nodejs";
@@ -32,9 +31,7 @@ export async function POST(request: Request) {
     if (!data || data.userId !== uid) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     if (data.payment?.status === "paid") return NextResponse.json({ error: "Already paid" }, { status: 409 });
 
-    if (serviceForStored(data.serviceId, data.bookingDetails?.careType, data.planId)?.quoteOnly) {
-      return NextResponse.json({ error: "This service is confirmed by our team before payment" }, { status: 400 });
-    }
+    // Flexi Care (quote-only) is paid at its starting price; the team confirms any distance difference later.
     const price = serverPrice(data);
     if (!price) return NextResponse.json({ error: "Unknown plan" }, { status: 400 });
 

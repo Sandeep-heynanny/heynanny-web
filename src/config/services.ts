@@ -13,6 +13,7 @@ export const GST_RATE = 0.18;
 export const SERVICES: readonly Service[] = [
   {
     id: "live-in",
+    nannySalary: "from ₹24,000/month",
     name: "Live-In Nanny",
     shortDescription: "A dedicated nanny who lives with your family for round-the-clock care, day and night.",
     tagline: "Round-the-clock care, living with your family.",
@@ -30,6 +31,7 @@ export const SERVICES: readonly Service[] = [
   },
   {
     id: "day-nanny",
+    nannySalary: "from ₹15,000/month",
     name: "Day Nanny",
     shortDescription: "Reliable and loving daytime care for your little one, so you can focus on what matters most.",
     tagline: "Reliable daytime care for your little one.",
@@ -50,6 +52,7 @@ export const SERVICES: readonly Service[] = [
   },
   {
     id: "japa",
+    nannySalary: "₹35,000/month",
     name: "Japa Care",
     shortDescription: "Specialised care for new mothers and newborns during the most important early days.",
     tagline: "Specialised care for new mothers and newborns.",
@@ -76,7 +79,7 @@ export const SERVICES: readonly Service[] = [
     available: true,
     quoteOnly: true,
     planIsCareType: true,
-    priceNote: "Rs. 2,000 - 3,500 + GST per day, depending on distance and service location. The final price is confirmed before booking.",
+    priceNote: "Rs. 2,000 - 3,500 + GST per day, depending on distance and service location. You pay the starting price online; any difference is confirmed by our team.",
     planLabel: "Choose type of care for the day",
     plans: [
       { id: "day", label: "Day Nanny", detail: "1 day · daytime hours", blurb: "Daytime childcare at your home.", price: 2000, priceMax: 3500 },

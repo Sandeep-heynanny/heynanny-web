@@ -24,10 +24,15 @@ function PlanCard({ service, plan, onBook }: { service: Service; plan: ServicePl
   return (
     <li className="flex h-full flex-col rounded-[18px] border border-line bg-paper p-3.5 text-center">
       <p className="text-sm font-bold text-plum">{plan.label}</p>
-      <p className="mx-auto mt-1 rounded-full bg-blush px-2.5 py-0.5 text-[0.68rem] font-semibold text-plum">{plan.detail}</p>
+      <p className="mx-auto mt-1 rounded-full bg-blush px-2.5 py-0.5 text-[0.68rem] font-semibold text-plum">Valid {plan.detail}</p>
       <p className="mt-3 font-display text-[1.45rem] leading-none text-plum">{formatRs(plan.price, false)}</p>
-      <p className="mt-1 text-[0.68rem] text-muted">+ 18% GST</p>
+      <p className="mt-1 text-[0.68rem] text-muted">+ 18% GST · one-time HeyNanny fee</p>
       <p className="mt-2.5 flex-1 text-xs leading-snug text-muted">{plan.blurb}</p>
+      {service.nannySalary && (
+        <p className="mt-2.5 rounded-xl bg-[#E6EBF5] px-2.5 py-1.5 text-[0.68rem] leading-snug text-plum">
+          + Nanny salary <span className="font-bold">{service.nannySalary}</span>, paid directly to her
+        </p>
+      )}
       {service.careTypes && (
         <p className="mt-2 text-[0.68rem] font-semibold text-rose-deep">
           {careTypesForPlan(service, plan.id)

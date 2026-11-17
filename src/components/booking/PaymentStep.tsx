@@ -97,7 +97,9 @@ export function PaymentStep({
           ? service.quoteOnly
             ? "No payment is taken now. Our team will call you to confirm the final price for your location, then share how to pay."
             : "No payment is taken now. Our team will call you to confirm the details and share how to pay."
-          : "Payments are processed securely by Cashfree (UPI, cards, net banking). Your booking is confirmed once the payment is verified. Prices include 18% GST."}
+          : service.quoteOnly
+            ? "You pay the starting price now, securely through Cashfree (UPI, cards, net banking). If your location needs a higher day rate, our team will confirm the difference with you before the visit. Prices include 18% GST."
+            : "Payments are processed securely by Cashfree (UPI, cards, net banking). Your booking is confirmed once the payment is verified. Prices include 18% GST."}
       </p>
     </div>
   );

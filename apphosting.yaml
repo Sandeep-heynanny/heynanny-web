@@ -54,6 +54,23 @@ env:
     secret: CASHFREE_CLIENT_SECRET
     availability: [RUNTIME]
 
+  # ---------------- Kylas CRM (website enquiries, /api/leads) ----------------
+  # Create the key once, then give this backend access:
+  #   firebase apphosting:secrets:set KYLAS_API_KEY
+  #   firebase apphosting:secrets:grantaccess KYLAS_API_KEY --backend hey-nanny
+  - variable: KYLAS_API_KEY
+    secret: KYLAS_API_KEY
+    availability: [RUNTIME]
+  - variable: KYLAS_OWNER_ID
+    value: "87752"
+    availability: [RUNTIME]
+  - variable: KYLAS_SOURCE_ID
+    value: "3031898" # Kylas Source "Website"
+    availability: [RUNTIME]
+  - variable: KYLAS_GOOGLE_SOURCE_ID
+    value: "3023796" # Kylas Source "Google", for ?lead=google_ads visitors
+    availability: [RUNTIME]
+
   # ---------------- Mobile app sign-in (MSG91 OTP) ----------------
   # Used by /api/app/otp/* for the HeyNanny app. Create the secrets first, then
   # uncomment (a deploy fails if a listed secret doesn't exist):
