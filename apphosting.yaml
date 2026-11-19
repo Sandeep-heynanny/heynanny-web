@@ -71,6 +71,14 @@ env:
     value: "3023796" # Kylas Source "Google", for ?lead=google_ads visitors
     availability: [RUNTIME]
 
+  # ---------------- Mobile app sign-in: test code (no SMS) ----------------
+  # Any number signs in with this code. Works ONLY while MSG91_AUTH_KEY is not
+  # set (see testOtp() in src/lib/server/msg91.ts). Remove before launch.
+  - variable: APP_TEST_OTP
+    value: "1993"
+    availability:
+      - RUNTIME
+
   # ---------------- Mobile app sign-in (MSG91 OTP) ----------------
   # Used by /api/app/otp/* for the HeyNanny app. Create the secrets first, then
   # uncomment (a deploy fails if a listed secret doesn't exist):

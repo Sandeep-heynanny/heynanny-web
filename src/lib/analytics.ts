@@ -30,6 +30,7 @@ import { initAnalytics } from "@/lib/firebase/client";
 export const DEMO_PAYMENTS = false;
 
 export type BookingSource =
+  | "app"
   | "hero"
   | "header"
   | "mobile_bar"

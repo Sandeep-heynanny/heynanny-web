@@ -25,11 +25,11 @@ service firebase.storage {
         && request.auth.token.get("email_verified", false) == true;
     }
 
-    // Nanny documents (Aadhaar, BGV report): very sensitive. The servicing team
-    // can upload and replace them (PDF or image, under 5 MB); only admins can
-    // open them. Files are never overwritten (each upload is a new name).
+    // Nanny documents (Aadhaar, BGV report): very sensitive. The nanny team
+    // (servicing, supply, managers, admins) can upload, replace and open them
+    // (PDF or image, under 5 MB). Files are never overwritten (each upload is a new name).
     match /nannies/{nannyId}/docs/{fileName} {
-      allow read: if isAdmin();
+      allow read: if isServicing();
       allow create: if isServicing()
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches("application/pdf|image/(jpeg|png|webp)");

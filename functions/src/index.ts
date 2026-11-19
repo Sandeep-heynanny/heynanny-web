@@ -5,10 +5,13 @@
  *                              Verifies the signature and records the payment in
  *                              Firestore `cashfreePayments/{cf_payment_id}`. Refund webhooks
  *                              go to `cashfreeRefunds/{cf_refund_id}`.
- *   retryPaymentSheetSync      Every 2 minutes: sends newly recorded successful payments
+ *   retryPaymentSheetSync      Every 3 hours (Sandeep, 2026-11-19): sends newly recorded successful payments
  *                              to Google Sheets, and retries anything that failed or got stuck.
  *                              (A Firestore trigger was dropped: the database is in nam5 and
  *                              the project could not initialise Cloud Run in us-central1.)
+ *   backupToSheet              Every 3 hours: copies enquiries (`leads`), servicing cases
+ *                              and nannies into the backup spreadsheet (BACKUP_SHEET_ID), one
+ *                              tab each plus "Backup status". Admins only: nanny data is sensitive.
  * The website's own webhook (/api/payments/webhook, the order notify_url) still
  * confirms bookings; these functions only report payments.
  */
@@ -22,6 +25,10 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FirestorePaymentStore } from "./payments/firestore-store.js";
 import type { PaymentDoc } from "./payments/model.js";
 import { handleCashfreeWebhook } from "./payments/webhook-handler.js";
+import { GoogleBackupSheet } from "./backup/backup-sheet.js";
+import type { Doc } from "./backup/format.js";
+import { runBackup } from "./backup/run-backup.js";
+import { BACKUP_TABLES } from "./backup/tables.js";
 import { FirestoreRefundStore } from "./refunds/store.js";
 import { linkNewPayments } from "./servicing/link-payments.js";
 import { FirestoreServicingStore } from "./servicing/store.js";
@@ -49,6 +56,14 @@ const SERVICING_START = defineString("SERVICING_START", { default: "2026-11-18T0
 // submits the Servicing form in the ops dashboard, which also attaches their
 // payments. Set to true to bring back automatic cases from payments.
 const SERVICING_AUTO_CASES = defineBoolean("SERVICING_AUTO_CASES", { default: false });
+
+// Backup spreadsheet for enquiries, servicing and nannies. Share it (Editor) with the
+// functions' service account, and with admins only.
+const BACKUP_SHEET_ID = defineString("BACKUP_SHEET_ID", {
+  description: "Backup Google Sheet ID (from its URL), for enquiries, servicing and nannies",
+});
+// Set to true for one deploy after deleting many records on purpose (see run-backup.ts).
+const BACKUP_ALLOW_SHRINK = defineBoolean("BACKUP_ALLOW_SHRINK", { default: false });
 
 let store: FirestorePaymentStore | null = null;
 const paymentStore = () => (store ??= new FirestorePaymentStore(getFirestore()));
@@ -102,15 +117,15 @@ export const cashfreeWebhook = onRequest(
 export const retryPaymentSheetSync = onSchedule(
   {
     region: REGION,
-    schedule: "every 2 minutes",
+    schedule: "every 3 hours",
     timeZone: "Asia/Kolkata",
     maxInstances: 1,
     memory: "256MiB",
-    timeoutSeconds: 110,
+    timeoutSeconds: 540,
     retryCount: 0,
   },
   async () => {
-    const counts = await syncDuePayments(syncDeps());
+    const counts = await syncDuePayments(syncDeps(), 400);
     if (Object.entries(counts).some(([k, n]) => k !== "skipped" && n > 0)) logger.info("sheet sync sweep", counts);
   },
 );
@@ -118,18 +133,18 @@ export const retryPaymentSheetSync = onSchedule(
 
 /**
  * Switched off unless SERVICING_AUTO_CASES is true (see above).
- * Every 2 minutes: give each new successful payment a servicing case (ops
+ * Every 3 hours: give each new successful payment a servicing case (ops
  * dashboard → Servicing). A payment from a customer with an open case is added to
  * that case; otherwise a new case is created and their enquiry marked converted.
  */
 export const linkPaymentsToServicing = onSchedule(
   {
     region: REGION,
-    schedule: "every 2 minutes",
+    schedule: "every 3 hours",
     timeZone: "Asia/Kolkata",
     maxInstances: 1,
     memory: "256MiB",
-    timeoutSeconds: 110,
+    timeoutSeconds: 540,
     retryCount: 0,
   },
   async () => {
@@ -141,5 +156,29 @@ export const linkPaymentsToServicing = onSchedule(
     }
     const counts = await linkNewPayments({ store: new FirestoreServicingStore(getFirestore()), since, now: () => new Date(), logger });
     if (counts.created || counts.attached || counts.no_phone || counts.failed) logger.info("servicing sweep", counts);
+  },
+);
+
+export const backupToSheet = onSchedule(
+  {
+    region: REGION,
+    schedule: "every 3 hours",
+    timeZone: "Asia/Kolkata",
+    maxInstances: 1,
+    memory: "512MiB",
+    timeoutSeconds: 300,
+    retryCount: 0,
+  },
+  async () => {
+    const db = getFirestore();
+    const result = await runBackup({
+      tables: BACKUP_TABLES,
+      readCollection: async (name) => (await db.collection(name).get()).docs.map((d) => ({ id: d.id, ...d.data() }) as Doc),
+      sheet: new GoogleBackupSheet(BACKUP_SHEET_ID.value()),
+      now: () => new Date(),
+      logger,
+      allowShrink: BACKUP_ALLOW_SHRINK.value(),
+    });
+    logger.info("backup done", result);
   },
 );

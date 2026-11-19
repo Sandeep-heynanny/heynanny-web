@@ -49,3 +49,8 @@ previews/
 
 # original photo files (web versions live in public/assets)
 /media/
+
+# Firebase CLI logs
+firebase-debug.log
+firebase-debug.*.log
+.fl-src.tgz

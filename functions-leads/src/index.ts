@@ -24,6 +24,8 @@ import { handleMetaWebhook } from "./meta/webhook-handler.js";
 if (!getApps().length) initializeApp();
 
 const REGION = "asia-south1";
+/** Meta keeps lead ads data for 90 days. */
+const BACKFILL_DAYS = 90;
 
 const META_APP_SECRET = defineSecret("META_APP_SECRET");
 const META_PAGE_ACCESS_TOKEN = defineSecret("META_PAGE_ACCESS_TOKEN");
@@ -79,11 +81,19 @@ export const sweepMetaLeads = onSchedule(
     timeZone: "Asia/Kolkata",
     maxInstances: 1,
     memory: "256MiB",
-    timeoutSeconds: 120,
+    timeoutSeconds: 540, // room for the first 90-day backfill
     retryCount: 0,
   },
   async () => {
-    const counts = await sweepRecentLeads(META_PAGE_ID.value(), 48, ingestDeps());
-    if (counts.created || counts.failed) logger.info("meta: sweep", counts);
+    // The first run after setup backfills every lead Meta still keeps (90 days),
+    // so leads from before the webhook existed show up too; after that, 48 hours.
+    const state = getFirestore().doc("metaSync/state");
+    const backfilled = (await state.get()).get("backfilledAt");
+    const hours = backfilled ? 48 : BACKFILL_DAYS * 24;
+    const counts = await sweepRecentLeads(META_PAGE_ID.value(), hours, ingestDeps());
+    if (!backfilled) {
+      if (!counts.failed) await state.set({ backfilledAt: new Date(), backfill: counts }, { merge: true });
+      logger.info("meta: backfill", { days: BACKFILL_DAYS, ...counts });
+    } else if (counts.created || counts.failed) logger.info("meta: sweep", counts);
   },
 );

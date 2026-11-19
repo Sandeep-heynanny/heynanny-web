@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { resendOtp, sendOtp, testLogin } from "@/lib/server/msg91";
+import { OTP_LENGTH, resendOtp, sendOtp, testLogin, testOtp } from "@/lib/server/msg91";
 import { takeSend } from "@/lib/server/otp-guard";
 
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ const INDIAN_MOBILE = /^[6-9]\d{9}$/;
 
 /**
  * POST /api/app/otp/send  { phone: "9876543210", resend?: boolean }
- * → { ok: true } | { error }
+ * → { ok: true, codeLength } | { error }
  * Used by the HeyNanny mobile app's phone sign-in.
  */
 export async function POST(request: Request) {
@@ -19,7 +19,9 @@ export async function POST(request: Request) {
     if (!INDIAN_MOBILE.test(phone10)) {
       return NextResponse.json({ error: "Enter a valid 10-digit mobile number" }, { status: 400 });
     }
-    if (testLogin(phone10)) return NextResponse.json({ ok: true });
+    // Test codes skip the SMS; codeLength tells the app how many boxes to show.
+    const test = testLogin(phone10) ?? testOtp();
+    if (test) return NextResponse.json({ ok: true, codeLength: test.length });
 
     const wait = await takeSend(phone10);
     if (wait !== null) {
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
       console.error("[otp] MSG91 send failed", r.message);
       return NextResponse.json({ error: "Couldn't send the code. Please try again." }, { status: 502 });
     }
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, codeLength: OTP_LENGTH });
   } catch (err) {
     console.error("[otp] send failed", err);
     return NextResponse.json({ error: "Couldn't send the code. Please try again." }, { status: 500 });

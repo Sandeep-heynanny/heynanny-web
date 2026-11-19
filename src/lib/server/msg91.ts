@@ -67,3 +67,14 @@ export function testLogin(phone10: string): string | null {
   }
   return null;
 }
+
+/**
+ * Testing before MSG91 is switched on: APP_TEST_OTP="1993" lets ANY number sign
+ * in with that code, without an SMS. It works only while MSG91_AUTH_KEY is not
+ * set, so it switches itself off the moment real OTPs are configured.
+ */
+export function testOtp(): string | null {
+  if (process.env.MSG91_AUTH_KEY) return null;
+  const code = (process.env.APP_TEST_OTP ?? "").trim();
+  return /^\d{4,6}$/.test(code) ? code : null;
+}

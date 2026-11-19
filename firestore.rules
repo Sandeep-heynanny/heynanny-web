@@ -194,11 +194,18 @@ service cloud.firestore {
     // see the profile fields copied onto their servicing case instead.
     match /nannies/{nannyId} {
       allow read: if isNannyTeam();
-      allow create, update: if isNannyTeam()
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
-        && request.resource.data.status in ["available", "interviewing", "placed", "on_leave", "inactive"]
-        && request.resource.data.get("notes", "").size() <= 5000;
+      allow create: if isNannyTeam() && validNanny()
+        && request.resource.data.get("createdBy", request.auth.token.email) == request.auth.token.email;
+      // "Created by" is set once and never changes.
+      allow update: if isNannyTeam() && validNanny()
+        && request.resource.data.get("createdBy", null) == resource.data.get("createdBy", null);
       allow delete: if isAdmin();
+
+      function validNanny() {
+        return request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+          && request.resource.data.status in ["available", "interviewing", "placed", "on_leave", "inactive"]
+          && request.resource.data.get("notes", "").size() <= 5000;
+      }
     }
 
     // ---------------- servicing ----------------
@@ -206,8 +213,10 @@ service cloud.firestore {
     // approved → placed. Created by the payments Cloud Function (Admin SDK) when a
     // payment succeeds, or by staff by hand. The customer (phone owner) can read
     // their case in the app; internal notes live in the staff-only subcollection.
+    // Sales (isStaff) can read cases and notes, never change them: the enquiry
+    // drawer shows them the customer's progress (Sandeep, 2026-11-19).
     match /servicing/{caseId} {
-      allow read: if isServicing() || ownsPhone(resource.data.customer.phone);
+      allow read: if isServicing() || isStaff() || ownsPhone(resource.data.customer.phone);
       allow create, update: if isServicing()
         && request.resource.data.customer.phone is string
         && request.resource.data.customer.phone.matches("^[+]91[6-9][0-9]{9}$")
@@ -215,7 +224,34 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       match /internal/{docId} {
-        allow read, write: if isServicing();
+        allow read: if isServicing() || isStaff();
+        allow write: if isServicing();
+      }
+
+      // Care days for a placed Day Nanny (same shape and rules as bookings/{id}/days):
+      // staff / the nanny app write status and location; the family reads them
+      // and sets only their own attendance mark in `family`.
+      match /days/{day} {
+        function casePhone() {
+          return get(/databases/$(database)/documents/servicing/$(caseId)).data.customer.phone;
+        }
+        function validCaseMark() {
+          return request.resource.data.family.keys().hasOnly(["status", "note", "at"])
+            && request.resource.data.family.status in ["present", "absent", "off"]
+            && (request.resource.data.family.get("note", null) == null
+                || (request.resource.data.family.note is string && request.resource.data.family.note.size() <= 300))
+            && request.resource.data.family.at == request.time;
+        }
+
+        allow read: if isServicing() || ownsPhone(casePhone());
+        allow create: if ownsPhone(casePhone())
+          && day.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+          && request.resource.data.keys().hasOnly(["family"])
+          && validCaseMark();
+        allow update: if ownsPhone(casePhone())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["family"])
+          && validCaseMark();
+        allow create, update, delete: if isServicing();
       }
     }
 
