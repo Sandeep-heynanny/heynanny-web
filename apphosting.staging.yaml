@@ -1,0 +1,45 @@
+# Staging overrides for App Hosting (backend in project hey-nanny-staging whose
+# Environment name is "staging"). Merged over apphosting.yaml: same-named variables here win.
+# Production never reads this file.
+
+runConfig:
+  minInstances: 0
+  maxInstances: 1
+
+env:
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: "AIzaSyAQ79xa2dqK6jjZHGwp1wscRuDVrWvA6lY"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: "hey-nanny-staging.firebaseapp.com"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: "hey-nanny-staging"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: "hey-nanny-staging.firebasestorage.app"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "666437607416"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:666437607416:web:8001695fa2af343057c00d"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  # Cashfree TEST keys: secrets with the same names, created in the staging project.
+  - variable: CASHFREE_ENV
+    value: sandbox
+    availability: [RUNTIME]
+
+  # No CRM on staging: test enquiries must not reach Kylas.
+  - variable: KYLAS_API_KEY
+    value: ""
+    availability: [RUNTIME]
+
+  # Any number signs in with this code. Staging only (test data, fake numbers).
+  - variable: APP_TEST_OTP
+    value: "1993"
+    availability: [RUNTIME]
