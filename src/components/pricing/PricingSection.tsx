@@ -8,7 +8,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { BOOKABLE_SERVICES, careTypesForPlan } from "@/config/services";
 import { planParams, track } from "@/lib/analytics";
-import { formatRs } from "@/lib/format";
+import { formatInr, formatRs, withGst } from "@/lib/format";
 import { useBooking } from "@/providers/BookingProvider";
 import type { BookableServiceId, Service, ServicePlan } from "@/types/service";
 
@@ -25,14 +25,24 @@ function PlanCard({ service, plan, onBook }: { service: Service; plan: ServicePl
     <li className="flex h-full flex-col rounded-[18px] border border-line bg-paper p-3.5 text-center">
       <p className="text-sm font-bold text-plum">{plan.label}</p>
       <p className="mx-auto mt-1 rounded-full bg-blush px-2.5 py-0.5 text-[0.68rem] font-semibold text-plum">Valid {plan.detail}</p>
-      <p className="mt-3 font-display text-[1.45rem] leading-none text-plum">{formatRs(plan.price, false)}</p>
-      <p className="mt-1 text-[0.68rem] text-muted">+ 18% GST · one-time HeyNanny fee</p>
-      <p className="mt-2.5 flex-1 text-xs leading-snug text-muted">{plan.blurb}</p>
-      {service.nannySalary && (
-        <p className="mt-2.5 rounded-xl bg-[#E6EBF5] px-2.5 py-1.5 text-[0.68rem] leading-snug text-plum">
-          + Nanny salary <span className="font-bold">{service.nannySalary}</span>, paid directly to her
-        </p>
+      {/* Two costs, two payments (Sandeep, 2026-11-29): who you pay and how
+          often, before the number, so the fee doesn't read as the whole price. */}
+      <p className="mt-3 text-[0.68rem] font-semibold text-muted">You pay HeyNanny (one-time)</p>
+      <p className="mt-0.5 font-display text-[1.35rem] leading-none text-plum">
+        {formatRs(plan.price, false)}
+        <span className="ml-1 font-sans text-[0.68rem] font-semibold text-muted">+ GST</span>
+      </p>
+      {service.nannySalaryFrom && (
+        <>
+          <p className="mt-3 text-[0.68rem] font-semibold text-muted">You pay your nanny (every month)</p>
+          <p className="mt-0.5 font-display text-[1.2rem] leading-none text-plum">
+            {service.nannySalary?.startsWith("from") && <span className="mr-1 font-sans text-[0.68rem] font-semibold text-muted">from</span>}
+            {formatInr(service.nannySalaryFrom)}
+            <span className="font-sans text-[0.68rem] font-semibold text-muted">/month</span>
+          </p>
+        </>
       )}
+      <p className="mt-3 flex-1 text-xs leading-snug text-muted">{plan.blurb}</p>
       {service.careTypes && (
         <p className="mt-2 text-[0.68rem] font-semibold text-rose-deep">
           {careTypesForPlan(service, plan.id)
@@ -48,6 +58,13 @@ function PlanCard({ service, plan, onBook }: { service: Service; plan: ServicePl
       >
         Choose {plan.label}
       </button>
+      {service.nannySalaryFrom && (
+        <p className="mt-2 text-[0.66rem] leading-snug text-muted">
+          First month total: about{" "}
+          <span className="font-semibold text-plum">{formatInr(withGst(plan.price) + service.nannySalaryFrom)}</span> ({formatInr(withGst(plan.price))} fee incl.
+          GST + {formatInr(service.nannySalaryFrom)} salary)
+        </p>
+      )}
     </li>
   );
 }
@@ -81,9 +98,26 @@ export function PricingSection() {
             id="plans-title"
             eyebrow="Plans & pricing"
             title="Simple plans for every stage"
-            subtitle="Choose how long you'd like care. Prices are before 18% GST, which is shown at checkout."
+            subtitle="Two costs, two payments."
           />
         </Reveal>
+
+        <ol aria-label="How pricing works" className="mx-auto mt-4 grid max-w-3xl gap-2.5 sm:grid-cols-2">
+          <li className="flex gap-3 rounded-[18px] border border-line bg-paper px-4 py-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-plum text-xs font-bold text-milk">1</span>
+            <p className="text-xs leading-relaxed text-muted">
+              <span className="block text-sm font-bold text-plum">One-time HeyNanny fee</span>
+              Pays for matching, verification and replacements. Paid to us, plus 18% GST.
+            </p>
+          </li>
+          <li className="flex gap-3 rounded-[18px] border border-line bg-paper px-4 py-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-plum text-xs font-bold text-milk">2</span>
+            <p className="text-xs leading-relaxed text-muted">
+              <span className="block text-sm font-bold text-plum">Monthly nanny salary</span>
+              Paid directly to your nanny each month. HeyNanny doesn&apos;t take any of it.
+            </p>
+          </li>
+        </ol>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {BOOKABLE_SERVICES.filter((s) => !s.quoteOnly).map((service) => {

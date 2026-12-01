@@ -106,7 +106,7 @@ export function WhatsAppLead() {
 
     setSending(true);
     try {
-      // Saves to Firebase + Kylas first, then opens WhatsApp.
+      // Waits for the Firebase save (up to 10s), then always opens WhatsApp.
       await submitEnquiryThenOpenWhatsApp(lead, "whatsapp_form", whatsappUrl(text));
       track("generate_lead", { method: "whatsapp", care_type: lead.careType, needed: lead.when });
       setWaText(text);

@@ -60,10 +60,12 @@ export type Service = {
   fixedCareType?: string;
   /**
    * Nanny's monthly salary, shown beside the plan fee so families don't read the
-   * plan price as the salary (e.g. "from ₹24,000/month"). Paid by the family
+   * plan price as the salary (e.g. "from ₹26,000/month"). Paid by the family
    * directly to the nanny; figures from the salary guide (src/config/salaries.ts).
    */
   nannySalary?: string;
+  /** The lowest monthly salary in `nannySalary`, for the "first month total" line. */
+  nannySalaryFrom?: number;
   /** Firestore service id when it differs from `id` (Day/Live-In → "baby-care"). */
   storedAs?: StoredServiceId;
 };

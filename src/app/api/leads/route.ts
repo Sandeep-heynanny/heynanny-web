@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
 import { createKylasLead, KylasDuplicateError } from "@/lib/server/kylas";
+import { assignLead } from "@/lib/server/round-robin";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,7 @@ const enquirySchema = z.object({
     .or(z.literal("").transform(() => null)),
   leadSource: z.string().regex(/^[a-z0-9_-]{1,40}$/).nullable().optional(),
   page: z.string().max(200).nullable().optional(),
+  device: z.enum(["mobile", "tablet", "desktop"]).nullable().optional(),
 });
 
 /**
@@ -33,6 +35,15 @@ const enquirySchema = z.object({
  * Success means the enquiry is saved; `crm` says whether Kylas accepted it.
  * A Kylas failure is stored on the lead (`kylas.error`) for the ops team.
  */
+/** Device type from the request headers, used if the browser didn't send one. */
+function deviceFromHeaders(request: Request): "mobile" | "tablet" | "desktop" | null {
+  const ua = request.headers.get("user-agent") ?? "";
+  if (!ua) return null;
+  if (/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)) return "tablet";
+  if (request.headers.get("sec-ch-ua-mobile") === "?1" || /Mobi|iPhone|iPod|Android/i.test(ua)) return "mobile";
+  return "desktop";
+}
+
 export async function POST(request: Request) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
@@ -64,6 +75,8 @@ export async function POST(request: Request) {
         email: e.email,
         leadSource: e.leadSource ?? null,
         page: e.page ?? null,
+        device: e.device ?? deviceFromHeaders(request),
+        userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null,
         createdAt: FieldValue.serverTimestamp(),
       });
   } catch (err) {
@@ -71,21 +84,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "We couldn't save your details. Please try again." }, { status: 500 });
   }
 
-  // 2. Send to Kylas.
+  // 2. Give it to the next Available salesperson (round robin), alongside Kylas.
+  //    If this fails the enquiry is still saved; the team assigns it by hand.
+  const assigning = assignLead(adminDb(), ref.id).catch((err) => {
+    console.error(`[leads] auto-assign failed for lead ${ref.id}:`, (err as Error).message);
+  });
+
+  // 3. Send to Kylas.
   try {
     const kylasLeadId = await createKylasLead({ ...e, leadSource: e.leadSource ?? null });
     await ref.update({ kylas: { status: "SYNCED", leadId: kylasLeadId, syncedAt: FieldValue.serverTimestamp() } });
+    await assigning;
     return NextResponse.json({ ok: true, crm: true });
   } catch (err) {
     if (err instanceof KylasDuplicateError) {
       // Returning customer: Kylas already has them, which is fine.
       await ref.update({ kylas: { status: "DUPLICATE", error: err.message } }).catch(() => undefined);
+      await assigning;
       return NextResponse.json({ ok: true, crm: true });
     }
     const message = (err as Error).message.slice(0, 500);
     console.error(`[leads] Kylas failed for lead ${ref.id}:`, message);
     await ref.update({ kylas: { status: "FAILED", error: message } }).catch(() => undefined);
     // The enquiry is safely saved, so the customer still sees success.
+    await assigning;
     return NextResponse.json({ ok: true, crm: false });
   }
 }

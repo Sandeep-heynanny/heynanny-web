@@ -78,6 +78,15 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
   const [showErrorSummary, setShowErrorSummary] = useState(false);
   const [processingIndex, setProcessingIndex] = useState(0);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  /** "The nanny's salary is paid separately" ticked (plans with a salary; Sandeep, 2026-11-29). */
+  const [salaryAck, setSalaryAck] = useState(false);
+  const [salaryAckError, setSalaryAckError] = useState(false);
+  /** Plans with a nanny salary need the box ticked before paying or requesting. */
+  const salaryAckMissing = () => {
+    if (!service?.nannySalary || salaryAck) return false;
+    setSalaryAckError(true);
+    return true;
+  };
   const restored = useRef(false);
   const pendingBooking = useRef<{ key: string; id: string } | null>(null);
 
@@ -158,7 +167,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
 
   /** Payments on: save the booking, then pay with Cashfree (amount set by the server). */
   const pay = async () => {
-    if (!validated) return;
+    if (!validated || salaryAckMissing()) return;
     setPayError(null);
     setProcessingIndex(0);
     setStep("processing");
@@ -232,7 +241,7 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
 
   /** Payments off: save the request to Firestore and show the confirmation. */
   const requestBooking = async () => {
-    if (!validated) return;
+    if (!validated || salaryAckMissing()) return;
     setPayError(null);
     setProcessingIndex(0);
     setStep("processing");
@@ -269,6 +278,8 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
     if (step === "processing") return; // don't interrupt a payment
     if (step !== "success") abandonBookingSession("closed");
     onClose();
+    setSalaryAck(false);
+    setSalaryAckError(false);
     if (step === "success") {
       window.setTimeout(() => {
         setConfirmed(null);
@@ -384,6 +395,12 @@ export function BookingDrawer({ open, onClose, request }: { open: boolean; onClo
                 userEmail={user?.email ?? ""}
                 error={payError}
                 requestOnly={!payOnline}
+                salaryAck={salaryAck}
+                salaryAckError={salaryAckError}
+                onSalaryAck={(v) => {
+                  setSalaryAck(v);
+                  if (v) setSalaryAckError(false);
+                }}
                 onCouponChange={(code) => {
                   setValue("couponCode", code ?? "", { shouldDirty: true });
                   setValidated((v) => (v ? { ...v, couponCode: code ?? undefined } : v));

@@ -10,14 +10,17 @@ function PriceLine({ service }: { service: Service }) {
   // so the two aren't confused. Flexi Care keeps its per-day price.
   if (service.nannySalary) {
     return (
-      <div className="mt-1.5">
-        <p className="flex flex-wrap items-baseline gap-x-1.5">
-          <span className="text-[0.68rem] text-muted">HeyNanny fee {service.priceFrom ? "from" : ""}</span>
-          <span className="text-[0.82rem] font-bold text-plum">{formatRs(service.price, false)}</span>
-          <span className="text-[0.68rem] text-muted">+ GST</span>
+      <div className="mt-1.5 space-y-0.5 text-[0.7rem] leading-snug">
+        <p className="text-muted">
+          One-time fee:{" "}
+          <span className="font-bold text-plum">
+            {service.priceFrom ? "from " : ""}
+            {formatRs(service.price, false)} + GST
+          </span>
         </p>
-        <p className="text-[0.68rem] text-muted">
-          Nanny salary <span className="font-semibold text-plum">{service.nannySalary}</span>
+        <p className="text-muted">
+          Nanny&apos;s salary:{" "}
+          <span className="font-bold text-plum">{service.nannySalary.replace("/month", "/mo")}</span> (paid to her)
         </p>
       </div>
     );
@@ -72,7 +75,7 @@ export function ServiceCard({ service, onBook }: { service: Service; onBook: (se
     <button
       type="button"
       onClick={() => onBook(service)}
-      aria-label={`Book ${service.name}${service.price !== undefined ? `, ${service.nannySalary ? "HeyNanny fee " : ""}${service.priceFrom ? "from " : ""}${formatRs(service.price, false)} plus GST${service.nannySalary ? `, nanny salary ${service.nannySalary}` : ""}` : ""}`}
+      aria-label={`Book ${service.name}${service.price !== undefined ? `, ${service.nannySalary ? "one-time fee " : ""}${service.priceFrom ? "from " : ""}${formatRs(service.price, false)} plus GST${service.nannySalary ? `, nanny's salary ${service.nannySalary}, paid to her` : ""}` : ""}`}
       className="group relative flex h-full w-full flex-col rounded-[18px] border border-line bg-paper p-2.5 text-left shadow-soft transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-[3px] hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum"
     >
       <div className="relative overflow-hidden rounded-[14px] bg-blush">

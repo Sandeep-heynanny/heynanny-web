@@ -66,6 +66,14 @@ const rs = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFra
 const rs0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 /** Brand price style: "Rs. 35,000.00" (or "Rs. 35,000" with decimals=false). */
+/** "₹44,879" (whole rupees), as the salary figures are written. */
+export function formatInr(amount: number): string {
+  return `₹${rs0.format(Math.round(amount))}`;
+}
+
+/** The one-time plan fee with 18% GST, in whole rupees (Rs. 15,999 → 18,879). */
+export const withGst = (fee: number) => Math.round(fee * 1.18);
+
 export function formatRs(amount: number, decimals = true): string {
   return `Rs. ${(decimals ? rs : rs0).format(amount)}`;
 }

@@ -5,13 +5,16 @@
  *                              Verifies the signature and records the payment in
  *                              Firestore `cashfreePayments/{cf_payment_id}`. Refund webhooks
  *                              go to `cashfreeRefunds/{cf_refund_id}`.
- *   retryPaymentSheetSync      Every 3 hours (Sandeep, 2026-11-19): sends newly recorded successful payments
+ *   retryPaymentSheetSync      Every 15 minutes (Sandeep, 2026-11-20; was 3 hours): sends newly recorded successful payments
  *                              to Google Sheets, and retries anything that failed or got stuck.
  *                              (A Firestore trigger was dropped: the database is in nam5 and
  *                              the project could not initialise Cloud Run in us-central1.)
- *   backupToSheet              Every 3 hours: copies enquiries (`leads`), servicing cases
+ *   backupToSheet              Every 15 minutes: copies enquiries (`leads`), servicing cases
  *                              and nannies into the backup spreadsheet (BACKUP_SHEET_ID), one
  *                              tab each plus "Backup status". Admins only: nanny data is sensitive.
+ *   agreementReminders         Every hour: one reminder push for agreements sent to the app 2+ days
+ *                              ago and not accepted (agreement.remindedAt), and for Servicing forms
+ *                              sent to the customer to confirm 24+ hours ago (ops.formReview.remindedAt).
  * The website's own webhook (/api/payments/webhook, the order notify_url) still
  * confirms bookings; these functions only report payments.
  */
@@ -30,6 +33,7 @@ import type { Doc } from "./backup/format.js";
 import { runBackup } from "./backup/run-backup.js";
 import { BACKUP_TABLES } from "./backup/tables.js";
 import { FirestoreRefundStore } from "./refunds/store.js";
+import { sendAgreementReminders, sendRequirementReminders } from "./agreement/reminders.js";
 import { linkNewPayments } from "./servicing/link-payments.js";
 import { FirestoreServicingStore } from "./servicing/store.js";
 import { GoogleSheetsPaymentSheet } from "./sheets/sheets-service.js";
@@ -117,7 +121,7 @@ export const cashfreeWebhook = onRequest(
 export const retryPaymentSheetSync = onSchedule(
   {
     region: REGION,
-    schedule: "every 3 hours",
+    schedule: "every 15 minutes",
     timeZone: "Asia/Kolkata",
     maxInstances: 1,
     memory: "256MiB",
@@ -133,14 +137,14 @@ export const retryPaymentSheetSync = onSchedule(
 
 /**
  * Switched off unless SERVICING_AUTO_CASES is true (see above).
- * Every 3 hours: give each new successful payment a servicing case (ops
+ * Every 15 minutes: give each new successful payment a servicing case (ops
  * dashboard → Servicing). A payment from a customer with an open case is added to
  * that case; otherwise a new case is created and their enquiry marked converted.
  */
 export const linkPaymentsToServicing = onSchedule(
   {
     region: REGION,
-    schedule: "every 3 hours",
+    schedule: "every 15 minutes",
     timeZone: "Asia/Kolkata",
     maxInstances: 1,
     memory: "256MiB",
@@ -162,7 +166,7 @@ export const linkPaymentsToServicing = onSchedule(
 export const backupToSheet = onSchedule(
   {
     region: REGION,
-    schedule: "every 3 hours",
+    schedule: "every 15 minutes",
     timeZone: "Asia/Kolkata",
     maxInstances: 1,
     memory: "512MiB",
@@ -180,5 +184,21 @@ export const backupToSheet = onSchedule(
       allowShrink: BACKUP_ALLOW_SHRINK.value(),
     });
     logger.info("backup done", result);
+  },
+);
+
+export const agreementReminders = onSchedule(
+  {
+    region: REGION,
+    schedule: "every 60 minutes",
+    timeZone: "Asia/Kolkata",
+    maxInstances: 1,
+    memory: "256MiB",
+    timeoutSeconds: 120,
+    retryCount: 0,
+  },
+  async () => {
+    await sendAgreementReminders(getFirestore(), new Date(), logger);
+    await sendRequirementReminders(getFirestore(), new Date(), logger);
   },
 );

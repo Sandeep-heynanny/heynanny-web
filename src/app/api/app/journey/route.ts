@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { agreementTerms, dayLabel } from "@/lib/server/agreement";
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
 
 export const runtime = "nodejs";
@@ -96,6 +97,32 @@ export async function GET(request: Request) {
           area: str(lead.get("area")),
           when: str(lead.get("when")),
           callbackAt: iso(lead.get("ops.callbackAt")),
+          // Part B: the Servicing form sales sent to confirm (until it goes to servicing).
+          review: (() => {
+            const r = lead.get("ops.formReview") as Record<string, unknown> | undefined;
+            const f = (r?.form ?? null) as Record<string, unknown> | null;
+            if (!r || !f || lead.get("ops.servicingFormAt")) return null;
+            const plan = (f.plan ?? null) as Record<string, unknown> | null;
+            return {
+              status: str(r.status) ?? "sent",
+              sentAt: iso(r.sentAt),
+              confirmedAt: iso(r.confirmedAt),
+              note: str(r.note),
+              careType: str(f.careType),
+              plan: plan ? [str(plan.label), str(plan.detail)].filter(Boolean).join(" · ") : null,
+              babyAge: str(f.babyAge),
+              twins: f.twins === true,
+              joiningDate: str(f.joiningDate),
+              location: str(f.location),
+              languages: strs(f.languages),
+              nannyAge: strs(f.nannyAge),
+              workingHours: str(f.workingHours),
+              startTime: str(f.startTime),
+              flexiDays: num(f.flexiDays),
+              pets: f.hasPets === true ? strs(f.petTypes).join(", ") || "Yes" : f.hasPets === false ? "No" : null,
+              specificRequirement: str(f.specificRequirement),
+            };
+          })(),
           createdAt: iso(lead.get("createdAt")),
         }
       : null;
@@ -123,7 +150,9 @@ export async function GET(request: Request) {
       const cancellation = (d.cancellation ?? null) as Record<string, unknown> | null;
       const refund = (cancellation?.refund ?? null) as Record<string, unknown> | null;
       const approved = shared.filter((p) => p.outcome === "approved");
-      const interviews = shared.filter((p) => p.interviewAt && p.interviewStatus !== "cancelled");
+      // Nannies marked Not selected drop out of the family's list (Sandeep, 2026-11-23).
+      const active = shared.filter((p) => p.outcome !== "rejected");
+      const interviews = active.filter((p) => p.interviewAt && p.interviewStatus !== "cancelled");
       // Times the family suggested to meet a nanny (see /api/app/interview-request).
       const requests = (d.interviewRequests ?? {}) as Record<string, Record<string, unknown>>;
       // How far each shared nanny is from the family (her map pin ↔ their location). Never her address.
@@ -142,7 +171,7 @@ export async function GET(request: Request) {
       else if (placement && travel?.reachedSiteAt) stage = "joined";
       else if (placement || approved.length) stage = "confirmed";
       else if (interviews.length) stage = "interview";
-      else if (shared.length) stage = "profiles";
+      else if (active.length) stage = "profiles";
       else if (intake) stage = "matching";
       else stage = "paid";
 
@@ -165,9 +194,70 @@ export async function GET(request: Request) {
               area: str((intake.locationGeo as Record<string, unknown> | null)?.area) ?? str(d.area),
               workingHours: str(intake.workingHours),
               startTime: str(intake.startTime),
+              // "3 months" → 3, from the plan sales picked (null for older cases).
+              planMonths: (() => {
+                const m = /(\d+)\s*month/i.exec(str((intake.plan as Record<string, unknown> | null)?.detail) ?? "");
+                return m ? Number(m[1]) : null;
+              })(),
             }
           : null,
-        profiles: shared.map((p) => ({
+        // Every shared nanny was Not selected: the app says "more profiles soon".
+        moreProfiles: shared.length > 0 && active.length === 0,
+        // The family's latest replacement request (Profile tab), and how many replacements so far.
+        replacementRequest: (() => {
+          const r = (d.replacementRequest ?? null) as Record<string, unknown> | null;
+          return r
+            ? {
+                status: str(r.status) ?? "new",
+                reason: str(r.reason),
+                urgency: str(r.urgency),
+                at: iso(r.at),
+                nannyName: str(r.nannyName),
+                resolvedNote: str(r.resolvedNote),
+              }
+            : null;
+        })(),
+        // The placed nanny was replaced (no longer available) and no one is placed yet.
+        replaced: (() => {
+          const hist = Array.isArray(d.placementHistory) ? (d.placementHistory as Record<string, unknown>[]) : [];
+          const last = hist[hist.length - 1];
+          return !placement && last
+            ? { name: str((last.nanny as Record<string, unknown> | null)?.name), at: iso(last.endedAt), requested: last.requested === true }
+            : null;
+        })(),
+        // Part C: the agreement to review and accept in the app (once servicing has sent it).
+        agreement: (() => {
+          const ag = (d.agreement ?? null) as Record<string, unknown> | null;
+          const status = str(ag?.status);
+          if (!ag || !status || status === "details_needed") return null;
+          const t = agreementTerms(d);
+          const q = (ag.question ?? null) as Record<string, unknown> | null;
+          const acc = (ag.accepted ?? null) as Record<string, unknown> | null;
+          return {
+            status,
+            sentAt: iso(ag.sentAt),
+            plan: [t.planLabel, t.planDuration].filter(Boolean).join(" · ") || null,
+            validity: t.planStart && t.planExpiry ? `${dayLabel(t.planStart)} – ${dayLabel(t.planExpiry)}` : null,
+            nanny: t.nannyName || null,
+            joined: t.joiningDate ? dayLabel(t.joiningDate) : null,
+            hours: t.hours || null,
+            salary: t.salary,
+            weeklyOff: t.weeklyOff || null,
+            email: t.email || null,
+            address: t.address || null,
+            question: q ? { note: str(q.note), at: iso(q.at) } : null,
+            acceptedAt: acc ? iso(acc.at) : null,
+          };
+        })(),
+        // The nanny the family chose in the app, until servicing confirms it.
+        choice:
+          d.customerChoice && (d.customerChoice as Record<string, unknown>).status === "new"
+            ? {
+                nannyId: str((d.customerChoice as Record<string, unknown>).nannyId),
+                at: iso((d.customerChoice as Record<string, unknown>).at),
+              }
+            : null,
+        profiles: active.map((p) => ({
           nannyId: str(p.nannyId),
           nanny: nanny(p.nanny as Record<string, unknown>),
           sharedAt: iso(p.sharedAt),
@@ -182,6 +272,7 @@ export async function GET(request: Request) {
                   at: iso(requests[p.nannyId]!.at),
                   status: str(requests[p.nannyId]!.status) ?? "new",
                   sentAt: iso(requests[p.nannyId]!.sentAt),
+                  reschedule: requests[p.nannyId]!.reschedule === true,
                 }
               : null,
         })),
@@ -205,6 +296,15 @@ export async function GET(request: Request) {
               reachedSiteAt: iso(travel.reachedSiteAt),
             }
           : null,
+        // Step 5 (2026-11-22): dates only; who ticked them stays internal.
+        checks: (() => {
+          const k = (d.checks ?? {}) as Record<string, { at?: unknown } | null>;
+          return {
+            agreementSentAt: iso(k.agreementSent?.at),
+            bgvDoneAt: iso(k.bgvDone?.at),
+            bgvReportSentAt: iso(k.bgvReportSent?.at),
+          };
+        })(),
         cancellation: cancellation
           ? {
               reason: str(cancellation.reason),

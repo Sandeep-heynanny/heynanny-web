@@ -58,7 +58,7 @@ export function ContactSection({ tone = "dark" }: { tone?: "dark" | "light" }) {
     ].join("\n");
     setSending(true);
     try {
-      // Saves to Firebase + Kylas first, then opens WhatsApp.
+      // Waits for the Firebase save (up to 10s), then always opens WhatsApp.
       await submitEnquiryThenOpenWhatsApp(lead, "contact_form", whatsappUrl(text));
       track("generate_lead", { method: "contact_form", care_type: lead.careType, page: "seo_landing" });
       setWaText(text);

@@ -2,6 +2,7 @@ import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
+import { caseTeam, istLabel, notifySafely, notifyStaff } from "@/lib/server/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,7 +40,9 @@ export async function POST(request: Request) {
     }
     if (!/^\+91[6-9]\d{9}$/.test(phone)) return NextResponse.json({ error: "No phone on this account" }, { status: 403 });
 
-    const body = (await request.json().catch(() => null)) as { caseId?: unknown; nannyId?: unknown; at?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { caseId?: unknown; nannyId?: unknown; at?: unknown; reschedule?: unknown } | null;
+    // The family asks to move an interview that's already booked (Reschedule in the app).
+    const reschedule = body?.reschedule === true;
     const caseId = typeof body?.caseId === "string" ? body.caseId : "";
     const nannyId = typeof body?.nannyId === "string" ? body.nannyId : "";
     const at = typeof body?.at === "string" ? new Date(body.at) : null;
@@ -73,6 +76,7 @@ export async function POST(request: Request) {
           nannyName: name,
           handledBy: null,
           handledAt: null,
+          reschedule,
         },
         "lastCustomerActionAt",
         FieldValue.serverTimestamp(),
@@ -80,6 +84,19 @@ export async function POST(request: Request) {
       return { status: 200, error: null };
     });
     if (result.error) return NextResponse.json({ error: result.error }, { status: result.status });
+    // Whoever handles the case (or all servicing) sees it in the ops bell.
+    await notifySafely("interview", async () => {
+      const c = (await ref.get()).data() ?? {};
+      const nannyName = (c.interviewRequests?.[nannyId]?.nannyName as string | undefined) || "a nanny";
+      const who = (c.customer?.name as string | undefined) || "The customer";
+      await notifyStaff(adminDb(), await caseTeam(adminDb(), c.assignedTo), {
+        kind: "interview",
+        title: reschedule ? "Interview time moved" : "Interview time asked",
+        body: `${who} suggested ${istLabel(at)} to meet ${nannyName}.`,
+        link: `/servicing?case=${caseId}`,
+        eventKey: `interview:${caseId}:${nannyId}:${at.getTime()}`,
+      });
+    });
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     console.error("[app/interview-request]", (err as Error).message);

@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // The agreement template is read from disk by the app's agreement routes.
+  outputFileTracingIncludes: {
+    "/api/app/agreement/**": ["./private/agreement/**"],
+  },
   async redirects() {
     return [
       // Terms, privacy, refund, safety, about and caregiver info are web pages now (src/content/pages);

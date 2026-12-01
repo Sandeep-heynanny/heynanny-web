@@ -13,7 +13,8 @@ export const GST_RATE = 0.18;
 export const SERVICES: readonly Service[] = [
   {
     id: "live-in",
-    nannySalary: "from ₹24,000/month",
+    nannySalary: "from ₹26,000/month",
+    nannySalaryFrom: 26000,
     name: "Live-In Nanny",
     shortDescription: "A dedicated nanny who lives with your family for round-the-clock care, day and night.",
     tagline: "Round-the-clock care, living with your family.",
@@ -32,6 +33,7 @@ export const SERVICES: readonly Service[] = [
   {
     id: "day-nanny",
     nannySalary: "from ₹15,000/month",
+    nannySalaryFrom: 15000,
     name: "Day Nanny",
     shortDescription: "Reliable and loving daytime care for your little one, so you can focus on what matters most.",
     tagline: "Reliable daytime care for your little one.",
@@ -52,7 +54,8 @@ export const SERVICES: readonly Service[] = [
   },
   {
     id: "japa",
-    nannySalary: "₹35,000/month",
+    nannySalary: "₹37,000/month",
+    nannySalaryFrom: 37000,
     name: "Japa Care",
     shortDescription: "Specialised care for new mothers and newborns during the most important early days.",
     tagline: "Specialised care for new mothers and newborns.",

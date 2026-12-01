@@ -8,7 +8,7 @@ Cashfree ──webhook──▶ cashfreeWebhook ──▶ Firestore cashfreePaym
                        replies 200 once
                        the payment is saved)        │
                                                     ▼
-                         retryPaymentSheetSync (every 3 h)  ──▶ Google Sheet "Payments"
+                         retryPaymentSheetSync (every 15 min) ──▶ Google Sheet "Payments"
 ```
 
 The website's own webhook (`/api/payments/webhook`, sent as each order's `notify_url`) is unchanged and still confirms bookings. These functions only report payments.
@@ -35,7 +35,7 @@ The website's own webhook (`/api/payments/webhook`, sent as each order's `notify
 
 ## Servicing cases
 
-`linkPaymentsToServicing` (every 3 hours) gives each successful live payment received after `SERVICING_START` (param, default `2026-11-18T00:00:00+05:30`; set it in `functions/.env`) a servicing case in `servicing/{caseId}`: added to the customer's open case (same phone, not cancelled) or a new case, with the matching enquiry linked and marked converted. The payment records `servicing_case_id`. Payments without a usable phone are marked and skipped (add them by hand in ops). The ops dashboard (Servicing) runs the rest.
+`linkPaymentsToServicing` (every 15 minutes) gives each successful live payment received after `SERVICING_START` (param, default `2026-11-18T00:00:00+05:30`; set it in `functions/.env`) a servicing case in `servicing/{caseId}`: added to the customer's open case (same phone, not cancelled) or a new case, with the matching enquiry linked and marked converted. The payment records `servicing_case_id`. Payments without a usable phone are marked and skipped (add them by hand in ops). The ops dashboard (Servicing) runs the rest.
 
 ## How duplicates are prevented
 
@@ -44,7 +44,7 @@ The website's own webhook (`/api/payments/webhook`, sent as each order's `notify
   1. **One worker at a time.** A worker claims a payment by setting it to `SYNCING` with a 5-minute lease, in a transaction. Only one worker can hold the claim.
   2. **Check before adding.** Before appending, the worker searches column A for the payment ID. If an earlier attempt added the row but crashed before saving `SYNCED`, the retry finds that row and marks the payment `SYNCED` without adding another.
   3. **SYNCED only after confirmation.** A payment is marked `SYNCED` only after Google confirms exactly one row was appended.
-- **Timing.** A job runs every 3 hours (Sandeep, 2026-11-19; was every 2 minutes), so a new payment reaches the sheet within about 3 hours. Up to 400 payments per run. (An instant Firestore trigger was tried, but the database is in the US multi-region `nam5` and Cloud Run could not start in us-central1 for this project.)
+- **Timing.** A job runs every 15 minutes (Sandeep, 2026-11-20), so a new payment reaches the sheet within about 15 minutes. Up to 400 payments per run. (An instant Firestore trigger was tried, but the database is in the US multi-region `nam5` and Cloud Run could not start in us-central1 for this project.)
 - **Retries.** Failed attempts are retried after 1, 2, 4, 8, 16, 32 and then 60 minutes. After 10 attempts the status becomes `FAILED`.
 
 `sheet_sync_status` values: `PENDING`, `SYNCING`, `SYNCED`, `RETRY`, `FAILED`, and `NOT_REQUIRED` (failed or abandoned payments, which are stored but never added to the sheet).
@@ -135,7 +135,7 @@ Unit tests: `cd functions && npm test`.
 
 ## Backup sheet: enquiries, servicing, nannies (`backupToSheet`)
 
-Every 3 hours `backupToSheet` copies Firestore `leads`, `servicing` and `nannies`
+Every 15 minutes `backupToSheet` copies Firestore `leads`, `servicing` and `nannies`
 into a separate Google Sheet, one tab each (**Enquiries**, **Servicing**, **Nannies**),
 plus a **Backup status** tab showing each tab's rows, last successful backup and last result.
 If Firebase or the ops dashboard is down, the team works from this sheet (File → Download → Excel).
@@ -155,4 +155,4 @@ Setup:
 3. `firebase deploy --only functions:payments:backupToSheet`
 4. To run it now: Google Cloud console → Cloud Scheduler → the `backupToSheet` job → Force run.
 
-Cost: every run reads all three collections (8 runs a day).
+Cost: every run reads all three collections (96 runs a day).

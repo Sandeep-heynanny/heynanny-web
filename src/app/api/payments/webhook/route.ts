@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   try {
     const orderId = (JSON.parse(raw) as { data?: { order?: { order_id?: string } } }).data?.order?.order_id;
-    if (orderId) await syncOrder(orderId);
+    if (orderId) await syncOrder(orderId, { strictSales: true });
   } catch (err) {
     console.error("[payments] webhook sync failed", err);
     return NextResponse.json({ ok: false }, { status: 500 }); // Cashfree retries

@@ -23,6 +23,9 @@ export function PaymentStep({
   error,
   requestOnly = false,
   onCouponChange,
+  salaryAck = false,
+  salaryAckError = false,
+  onSalaryAck,
 }: {
   values: BookingFormValues;
   service: Service;
@@ -35,6 +38,10 @@ export function PaymentStep({
   requestOnly?: boolean;
   /** Apply (code) or remove (null) a coupon. */
   onCouponChange: (code: string | null) => void;
+  /** Plans with a nanny salary: "salary is paid separately" box (Sandeep, 2026-11-29). */
+  salaryAck?: boolean;
+  salaryAckError?: boolean;
+  onSalaryAck?: (v: boolean) => void;
 }) {
   const ages = values.children
     .map((c) => CHILD_AGE_GROUPS.find((g) => g.id === c.ageGroup)?.label)
@@ -72,6 +79,32 @@ export function PaymentStep({
       {!service.quoteOnly && <CouponField applied={price.couponCode} onChange={onCouponChange} />}
 
       <PriceDetails price={price} planLabel={plan.label} quoteOnly={service.quoteOnly} />
+
+      {service.nannySalary && onSalaryAck && (
+        <div>
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-[20px] border px-4 py-3 text-sm ${salaryAckError ? "border-red-400 bg-red-50" : "border-line bg-paper"}`}
+          >
+            <input
+              type="checkbox"
+              checked={salaryAck}
+              onChange={(e) => onSalaryAck(e.target.checked)}
+              aria-invalid={salaryAckError}
+              aria-describedby={salaryAckError ? "salary-ack-error" : undefined}
+              className="mt-0.5 size-4 shrink-0 accent-plum"
+            />
+            <span className="text-plum">
+              I understand the nanny&apos;s monthly salary (<span className="font-semibold">{service.nannySalary}</span>) is paid separately, directly to her. This
+              payment is only HeyNanny&apos;s one-time fee.
+            </span>
+          </label>
+          {salaryAckError && (
+            <p id="salary-ack-error" role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+              Tick this box to continue.
+            </p>
+          )}
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">

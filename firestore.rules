@@ -48,6 +48,10 @@ service cloud.firestore {
       return signedIn() && role() == "admin" && isStaffAccount();
     }
 
+    function isManagerOrAdmin() {
+      return signedIn() && role() in ["manager", "admin"] && isStaffAccount();
+    }
+
     // Servicing team (role "servicing"), managers and admins: nanny database and
     // servicing cases. The ops (enquiries) team can't see nanny data.
     // Managers see everything except payments (cashfreePayments / cashfreeRefunds are isAdmin).
@@ -168,17 +172,60 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow read: if isStaff();
+      // Only managers and admins change who an enquiry is assigned to (Sandeep,
+      // 2026-11-22); the round robin assigns through the Admin SDK.
       allow update: if isStaff()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "updatedAt"]);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "ops", "updatedAt"])
+        && (isManagerOrAdmin()
+            || request.resource.data.get("ops", {}).get("assignedTo", null)
+               == resource.data.get("ops", {}).get("assignedTo", null));
       // Only admins (role "admin") can delete enquiries, from the ops dashboard.
       allow delete: if isAdmin();
     }
 
     // ---------------- staff ----------------
-    // Ops "Assigned to" list. Written only by heynanny-ops `npm run role` (Admin SDK).
+    // Ops "Assigned to" list. Written only by heynanny-ops `npm run role` and its
+    // availability API (Admin SDK): { email, name, role, availability }.
     match /staff/{uid} {
       allow read: if isStaff() || isNannyTeam();
       allow write: if false;
+    }
+
+    // ---------------- settings ----------------
+    // settings/assignment: round-robin state (who got the last enquiry). Written
+    // only by the website and ops servers (Admin SDK); the dashboard reads it.
+    match /settings/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    // ---------------- supply requests ----------------
+    // "No suitable nanny for this requirement": created by the ops server
+    // (Admin SDK) when a Servicing form comes in, or when servicing asks from
+    // the Suggested nannies card. Assigned to a supply person automatically. The nanny team (servicing,
+    // supply, managers, admins) reads them; supply marks them done.
+    // Ops notification list (Sandeep, 2026-11-28): written only by the servers
+    // (website and ops, where each event happens), one per person. Each person
+    // reads theirs and can only mark them read or dismissed.
+    match /notifications/{id} {
+      allow read: if signedIn() && isStaffAccount()
+        && resource.data.to == request.auth.token.email.lower();
+      allow update: if signedIn() && isStaffAccount()
+        && resource.data.to == request.auth.token.email.lower()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readAt", "dismissedAt", "expiresAt"]);
+      allow create, delete: if false;
+    }
+
+    match /supplyRequests/{id} {
+      allow read: if isNannyTeam();
+      // Managers and admins reassign it. Linking nannies and marking it done go
+      // through the ops server (/api/supply/link, /api/supply/close), which checks
+      // that 3 matching nannies were added (Sandeep, 2026-11-23).
+      allow update: if (isManagerOrAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(["assignedTo", "assignedAt", "assignedBy"])
+        && request.resource.data.assignedBy == request.auth.token.email);
+      allow create, delete: if false;
     }
 
     // ---------------- catalogue ----------------
@@ -192,18 +239,44 @@ service cloud.firestore {
     // and supply teams, managers and admins only: it holds phone numbers and
     // internal notes. Only admins delete. Customers
     // see the profile fields copied onto their servicing case instead.
+    // Data protection (Sandeep, 2026-11-25): browsers can't read this collection
+    // (no bulk download of nanny data). The ops server reads it with the Admin
+    // SDK and sends one page / search result at a time, logging every read in
+    // `nannyAccessLog` (server-only). Admins keep direct read access. The team
+    // still writes (add, edit, status, documents) as before.
     match /nannies/{nannyId} {
-      allow read: if isNannyTeam();
+      allow read: if isAdmin();
       allow create: if isNannyTeam() && validNanny()
-        && request.resource.data.get("createdBy", request.auth.token.email) == request.auth.token.email;
-      // "Created by" is set once and never changes.
+        && request.resource.data.get("createdBy", request.auth.token.email) == request.auth.token.email
+        && !("block" in request.resource.data);
+      // "Created by" is set once and never changes. Only managers and admins
+      // block or unblock a nanny (the `block` field; managers added by Sandeep,
+      // 2026-11-27); everyone else's edits must leave it as it is.
       allow update: if isNannyTeam() && validNanny()
-        && request.resource.data.get("createdBy", null) == resource.data.get("createdBy", null);
+        && request.resource.data.get("createdBy", null) == resource.data.get("createdBy", null)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["block"])
+            || (isManagerOrAdmin() && validBlock()));
       allow delete: if isAdmin();
+
+      // Blocked by an admin (ops dashboard → Nannies). Reasons match BLOCK_REASONS
+      // in heynanny-ops/src/lib/nannies.ts. Unblocking removes the field.
+      function validBlock() {
+        return !("block" in request.resource.data)
+          || (request.resource.data.block.keys().hasOnly(["reasons", "note", "by", "at"])
+            && request.resource.data.block.reasons is list
+            && request.resource.data.block.reasons.size() > 0
+            && request.resource.data.block.reasons.hasOnly(["misbehaved", "smoking", "drinking", "theft",
+                 "absconded", "child_safety", "fake_documents", "other"])
+            && request.resource.data.block.by == request.auth.token.email
+            && request.resource.data.block.at == request.time
+            && (request.resource.data.block.note == null
+                || (request.resource.data.block.note is string && request.resource.data.block.note.size() <= 500))
+            && (!request.resource.data.block.reasons.hasAny(["other"]) || request.resource.data.block.note is string));
+      }
 
       function validNanny() {
         return request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
-          && request.resource.data.status in ["available", "interviewing", "placed", "on_leave", "inactive"]
+          && request.resource.data.status in ["available", "interviewing", "placed", "rnr", "on_leave", "inactive"]
           && request.resource.data.get("notes", "").size() <= 5000;
       }
     }

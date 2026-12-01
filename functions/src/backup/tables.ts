@@ -51,6 +51,7 @@ const NANNY_STATUS: Record<string, string> = {
   available: "Available",
   interviewing: "Interviewing",
   placed: "Placed",
+  rnr: "RNR",
   on_leave: "On leave",
   inactive: "Inactive",
 };
@@ -84,6 +85,7 @@ export const ENQUIRIES: Table = {
     ["Channel", (d) => text(d.channel)],
     ["Lead source", (d) => text(d.leadSource)],
     ["Page", (d) => text(d.page)],
+    ["Device", (d) => text(d.device)],
     ["Assigned to", (d) => text(ops(d).assignedTo)],
     ["Call back at", (d) => ist(ops(d).callbackAt)],
     ["Contacted at", (d) => ist(ops(d).contactedAt)],
@@ -157,14 +159,28 @@ export const SERVICING: Table = {
     ["Case source", (d) => text(d.source)],
     ["Lead source", (d) => text(d.leadSource)],
     ["Assigned to", (d) => text(d.assignedTo)],
+    ["Salesperson", (d) => text(d.salesPerson)],
     ["Total paid (₹)", (d) => num(d.totalPaid)],
     ["Payments", (d) => list(arr(d.payments).map((p) => `₹${text(p.amount)} · ${text(p.orderId)} · ${ist(p.paidAt)}`), "\n")],
     ["Payment type", (d) => text(intake(d).payment)],
     ["Amount paid (form, ₹)", (d) => num(intake(d).amountPaid)],
     ["Baby age", (d) => text(intake(d).babyAge)],
+    ["Twins", (d) => (intake(d).twins === true ? "Yes" : "")],
     ["Joining date", (d) => text(intake(d).joiningDate)],
     ["Nanny age wanted", (d) => list(intake(d).nannyAge)],
+    ["Plan", (d) => {
+      const p = obj(intake(d).plan);
+      return p.label ? `${text(p.label)} · ${text(p.detail)} · ₹${text(p.price)}` : "";
+    }],
     ["Languages wanted", (d) => list(intake(d).languages)],
+    ["Pets", (d) => {
+      const i = intake(d);
+      if (i.hasPets === false) return "No";
+      if (i.hasPets !== true) return "";
+      const types = Array.isArray(i.petTypes) ? i.petTypes.join(", ") : "";
+      return [types || "Yes", typeof i.petNote === "string" && i.petNote ? `(${i.petNote})` : ""].filter(Boolean).join(" ");
+    }],
+    ["Flexi days", (d) => num(intake(d).flexiDays)],
     ["Working hours", (d) => text(intake(d).workingHours)],
     ["Start time", (d) => text(intake(d).startTime)],
     ["Specific requirement", (d) => text(intake(d).specificRequirement)],
@@ -248,6 +264,7 @@ export const NANNIES: Table = {
     ],
     ["Verified by HeyNanny", (d) => yesNo(d.verified)],
     ["Aadhaar uploaded", (d) => (obj(docs(d).aadhaar).path ? "Yes" : "No")],
+    ["Aadhaar back uploaded", (d) => (obj(docs(d).aadhaar_back).path ? "Yes" : "No")],
     ["BGV report uploaded", (d) => (obj(docs(d).bgv).path ? "Yes" : "No")],
     ["Placed with", (d) => text(obj(d.placement).customerName)],
     ["Placed case ID", (d) => text(obj(d.placement).caseId)],

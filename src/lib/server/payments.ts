@@ -4,6 +4,7 @@ import { getPlan, serviceForStored } from "@/config/services";
 import { priceFor } from "@/lib/pricing";
 import { adminDb } from "@/lib/server/firebase-admin";
 import { bookingIdFromOrderId, cashfree } from "@/lib/server/cashfree";
+import { recordWebsitePayment } from "@/lib/server/sales-entry";
 
 export type PaymentResult = {
   status: "paid" | "pending" | "failed";
@@ -28,7 +29,7 @@ export function serverPrice(data: FirebaseFirestore.DocumentData) {
  * Ask Cashfree for the real status of an order and mirror it onto the booking.
  * Safe to call many times (return page, verify API and webhook all use it).
  */
-export async function syncOrder(orderId: string): Promise<PaymentResult> {
+export async function syncOrder(orderId: string, opts: { strictSales?: boolean } = {}): Promise<PaymentResult> {
   const bookingId = bookingIdFromOrderId(orderId);
   if (!bookingId) return { status: "failed" };
 
@@ -38,7 +39,19 @@ export async function syncOrder(orderId: string): Promise<PaymentResult> {
   const data = snap.data()!;
   const reference = bookingRef(bookingId, data.bookingDetails?.date);
 
+  // Add the paid booking to the sales dashboard (once). The webhook passes
+  // strictSales so a failure returns 500 and Cashfree retries; elsewhere it's only logged.
+  const toSales = async (paymentId: string | null) => {
+    try {
+      await recordWebsitePayment(adminDb(), bookingId, { bookingRef: reference, orderId: data.payment?.orderId ?? orderId, paymentId });
+    } catch (err) {
+      console.error(`[payments] sales entry failed for ${bookingId}:`, (err as Error).message);
+      if (opts.strictSales) throw err;
+    }
+  };
+
   if (data.payment?.status === "paid") {
+    if (!data.salesLeadId) await toSales(data.payment?.paymentId ?? null);
     return { status: "paid", bookingRef: reference, amount: data.pricing?.totalAmount };
   }
 
@@ -63,6 +76,7 @@ export async function syncOrder(orderId: string): Promise<PaymentResult> {
       status: "confirmed",
       updatedAt: FieldValue.serverTimestamp(),
     });
+    await toSales(paymentId);
     return { status: "paid", bookingRef: reference, amount: price!.total };
   }
 

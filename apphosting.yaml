@@ -71,18 +71,23 @@ env:
     value: "3023796" # Kylas Source "Google", for ?lead=google_ads visitors
     availability: [RUNTIME]
 
-  # ---------------- Mobile app sign-in: test code (no SMS) ----------------
-  # Any number signs in with this code. Works ONLY while MSG91_AUTH_KEY is not
-  # set (see testOtp() in src/lib/server/msg91.ts). Remove before launch.
-  - variable: APP_TEST_OTP
-    value: "1993"
+  # ---------------- Mobile app sign-in: fixed test logins (no SMS) ----------------
+  # Production no longer has APP_TEST_OTP (any number + 1993), 2026-12-01: only
+  # the numbers listed in APP_TEST_LOGINS sign in without an SMS, e.g. the App
+  # Store reviewer's "9000000001:246810" (add your team's as "98xxxxxxxx:1993",
+  # comma-separated). Everyone else needs MSG91 (below). Staging keeps 1993.
+  #   firebase apphosting:secrets:set APP_TEST_LOGINS -P default
+  #   firebase apphosting:secrets:grantaccess APP_TEST_LOGINS --backend hey-nanny -P default
+  - variable: APP_TEST_LOGINS
+    secret: APP_TEST_LOGINS
     availability:
       - RUNTIME
 
   # ---------------- Mobile app sign-in (MSG91 OTP) ----------------
-  # Used by /api/app/otp/* for the HeyNanny app. Create the secrets first, then
-  # uncomment (a deploy fails if a listed secret doesn't exist):
-  #   firebase apphosting:secrets:set MSG91_AUTH_KEY
+  # Off until MSG91's DLT template is approved (Sandeep, 2026-11-24). To switch
+  # on: create the secrets, grant access, then uncomment the two entries below
+  # (a deploy fails if a listed secret is missing):
+  #   firebase apphosting:secrets:set MSG91_AUTH_KEY          (already created)
   #   firebase apphosting:secrets:set MSG91_OTP_TEMPLATE_ID
   #   firebase apphosting:secrets:grantaccess MSG91_AUTH_KEY,MSG91_OTP_TEMPLATE_ID --backend hey-nanny
   # - variable: MSG91_AUTH_KEY
@@ -90,8 +95,4 @@ env:
   #   availability: [RUNTIME]
   # - variable: MSG91_OTP_TEMPLATE_ID
   #   secret: MSG91_OTP_TEMPLATE_ID
-  #   availability: [RUNTIME]
-  # Optional fixed login for App Store / Play Store review ("phone:code"):
-  # - variable: APP_TEST_LOGINS
-  #   secret: APP_TEST_LOGINS
   #   availability: [RUNTIME]

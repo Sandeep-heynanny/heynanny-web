@@ -2,7 +2,7 @@ import { Activity, Hand, HeartHandshake, Lightbulb } from "lucide-react";
 import Image from "next/image";
 
 /**
- * In-house behaviour psychologist / child development specialist block,
+ * In-house trainee counsellor (child development and caregiver educator) block,
  * shown under the caregiver training photos. Photos and wording are from her
  * training sessions (Oct 2026).
  */
@@ -26,7 +26,7 @@ export function BehaviourSpecialist() {
         <figure className="relative aspect-[16/10] bg-beige lg:aspect-auto lg:min-h-[340px]">
           <Image
             src="/assets/training/specialist-01.webp"
-            alt="Anokha, HeyNanny's in-house child development specialist, presenting to caregivers"
+            alt="Anokha, HeyNanny's in-house trainee counsellor, presenting to caregivers"
             fill
             sizes="(min-width: 1024px) 440px, 100vw"
             className="object-cover object-left-top"
@@ -36,9 +36,9 @@ export function BehaviourSpecialist() {
         <div className="p-5 sm:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-deep">Behaviour &amp; child development</p>
           <h3 id="specialist-title" className="mt-2 font-display text-[1.7rem] leading-tight text-plum sm:text-[2rem]">
-            Our in-house behaviour psychologist
+            Our in-house trainee counsellor
           </h3>
-          <p className="mt-1 text-sm font-semibold text-muted">Anokha · Child Development Specialist</p>
+          <p className="mt-1 text-sm font-semibold text-muted">Anokha · In-house Trainee Counsellor | Child Development &amp; Caregiver Educator</p>
           <p className="mt-4 text-[0.95rem] leading-relaxed text-ink/80">
             Great childcare goes beyond meeting a child&apos;s daily needs. Anokha trains every HeyNanny caregiver to understand
             developmental milestones, encourage learning through play, and support each child&apos;s physical, cognitive and emotional
