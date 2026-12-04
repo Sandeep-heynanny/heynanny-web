@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { appPhone, ID_RE } from "@/lib/server/app-caller";
+import { siteOrigin } from "@/lib/server/cashfree";
 import { adminDb } from "@/lib/server/firebase-admin";
 
 export const runtime = "nodejs";
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "We couldn't find your agreement." }, { status: 404 });
   const key = randomBytes(24).toString("hex");
   await adminDb().collection("agreementLinks").doc(key).set({ caseId, phone, exp: Date.now() + 10 * 60_000 });
-  const origin = new URL(request.url).origin;
+  // Not request.url: behind App Hosting that is the internal 0.0.0.0:8080 address.
+  const origin = siteOrigin(request);
   return NextResponse.json({ url: `${origin}/api/app/agreement/pdf?k=${key}` }, { headers: { "Cache-Control": "no-store" } });
 }
