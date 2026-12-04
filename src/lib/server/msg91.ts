@@ -7,7 +7,7 @@
  * MSG91 generates, sends and checks the OTP itself; we never see or store it.
  */
 const BASE = "https://control.msg91.com/api/v5/otp";
-export const OTP_LENGTH = 6;
+export const OTP_LENGTH = 4;
 const OTP_EXPIRY_MINUTES = 10;
 
 type Msg91Response = { type?: "success" | "error"; message?: string; request_id?: string };

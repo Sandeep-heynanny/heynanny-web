@@ -95,7 +95,10 @@ env:
     secret: MSG91_AUTH_KEY
     availability:
       - RUNTIME
-  - variable: MSG91_OTP_TEMPLATE_ID
-    secret: MSG91_OTP_TEMPLATE_ID
-    availability:
-      - RUNTIME
+  # Off until the new 4-digit DLT template is approved in MSG91 (2026-12-04).
+  # Until then only APP_TEST_LOGINS numbers can sign in. To turn back on, set the
+  # secret, grant access, and uncomment:
+  # - variable: MSG91_OTP_TEMPLATE_ID
+  #   secret: MSG91_OTP_TEMPLATE_ID
+  #   availability:
+  #     - RUNTIME
