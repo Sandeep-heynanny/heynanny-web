@@ -163,8 +163,8 @@ export const FOOTER_COLUMNS = [
     title: "Support",
     links: [
       { label: "Help Center", href: "/#faq" },
-      { label: "WhatsApp: +91 77952 59003", href: "https://wa.me/917795259003" },
-      { label: "Contact Us", href: "https://wa.me/917795259003?text=Hi%20HeyNanny%2C%20I%20have%20a%20question." },
+      { label: "WhatsApp: +91 72049 51999", href: "https://wa.me/917204951999" },
+      { label: "Contact Us", href: "https://wa.me/917204951999?text=Hi%20HeyNanny%2C%20I%20have%20a%20question." },
       { label: "FAQ", href: "/#faq" },
       { label: "Terms & Conditions", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy-policy" },

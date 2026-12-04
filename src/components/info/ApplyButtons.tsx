@@ -2,7 +2,7 @@ import { Phone } from "lucide-react";
 
 import { WhatsAppIcon } from "@/components/whatsapp/WhatsAppLead";
 import { CAREGIVER_PHONE } from "@/config/info-pages";
-import { whatsappUrl } from "@/config/contact";
+import { caregiverWhatsappUrl } from "@/config/contact";
 
 const display = `+91 ${CAREGIVER_PHONE.slice(2, 7)} ${CAREGIVER_PHONE.slice(7)}`;
 
@@ -18,7 +18,7 @@ export function ApplyButtons() {
         Call to apply: {display}
       </a>
       <a
-        href={whatsappUrl("Hi HeyNanny, I would like to apply as a caregiver.")}
+        href={caregiverWhatsappUrl("Hi HeyNanny, I would like to apply as a caregiver.")}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-[#25D366] bg-white px-5 font-bold text-[#128C4B] transition hover:bg-[#25D366]/10"

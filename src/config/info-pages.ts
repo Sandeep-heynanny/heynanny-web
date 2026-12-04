@@ -21,7 +21,7 @@ export const COMPANY = {
 };
 
 /** Caregivers apply by phone / WhatsApp (same HeyNanny number as the website). */
-export { WHATSAPP_NUMBER as CAREGIVER_PHONE } from "@/config/contact";
+export { CAREGIVER_NUMBER as CAREGIVER_PHONE } from "@/config/contact";
 
 export const INFO_PAGES = {
   about: {
