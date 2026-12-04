@@ -84,15 +84,18 @@ env:
       - RUNTIME
 
   # ---------------- Mobile app sign-in (MSG91 OTP) ----------------
-  # Off until MSG91's DLT template is approved (Sandeep, 2026-11-24). To switch
-  # on: create the secrets, grant access, then uncomment the two entries below
-  # (a deploy fails if a listed secret is missing):
-  #   firebase apphosting:secrets:set MSG91_AUTH_KEY          (already created)
-  #   firebase apphosting:secrets:set MSG91_OTP_TEMPLATE_ID
-  #   firebase apphosting:secrets:grantaccess MSG91_AUTH_KEY,MSG91_OTP_TEMPLATE_ID --backend hey-nanny
-  # - variable: MSG91_AUTH_KEY
-  #   secret: MSG91_AUTH_KEY
-  #   availability: [RUNTIME]
-  # - variable: MSG91_OTP_TEMPLATE_ID
-  #   secret: MSG91_OTP_TEMPLATE_ID
-  #   availability: [RUNTIME]
+  # On since 2026-12-01 (DLT template approved). Both are App Hosting secrets;
+  # a deploy fails if either is missing:
+  #   firebase apphosting:secrets:set MSG91_AUTH_KEY -P default         (MSG91 → Authkey; already created)
+  #   firebase apphosting:secrets:set MSG91_OTP_TEMPLATE_ID -P default  (MSG91 → OTP → Templates: MSG91's template ID, not the DLT ID)
+  #   firebase apphosting:secrets:grantaccess MSG91_AUTH_KEY,MSG91_OTP_TEMPLATE_ID --backend hey-nanny -P default
+  # With MSG91_AUTH_KEY set, testOtp() (any number + a fixed code) is off;
+  # APP_TEST_LOGINS numbers still skip the SMS.
+  - variable: MSG91_AUTH_KEY
+    secret: MSG91_AUTH_KEY
+    availability:
+      - RUNTIME
+  - variable: MSG91_OTP_TEMPLATE_ID
+    secret: MSG91_OTP_TEMPLATE_ID
+    availability:
+      - RUNTIME

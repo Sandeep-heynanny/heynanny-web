@@ -13,17 +13,34 @@ export type MetaLeadStore = {
 
 const ALREADY_EXISTS = 6;
 
+/**
+ * `metaLeadsSeen/{docId}` remembers every Meta lead ever saved (2026-12-01), so a
+ * lead an admin deleted from the dashboard is not brought back by the sweep.
+ */
+const SEEN_COLLECTION = "metaLeadsSeen";
+
 export class FirestoreMetaLeadStore implements MetaLeadStore {
   constructor(private readonly db: Firestore) {}
 
   async exists(docId: string) {
-    return (await this.db.collection(LEADS_COLLECTION).doc(docId).get()).exists;
+    const [seen, lead] = await Promise.all([
+      this.db.collection(SEEN_COLLECTION).doc(docId).get(),
+      this.db.collection(LEADS_COLLECTION).doc(docId).get(),
+    ]);
+    if (lead.exists && !seen.exists) {
+      // Saved before the marker existed: remember it now.
+      await this.db.collection(SEEN_COLLECTION).doc(docId).set({ at: new Date() }).catch(() => undefined);
+    }
+    return seen.exists || lead.exists;
   }
 
   async create(docId: string, doc: MetaLeadDoc): Promise<CreateOutcome> {
     try {
       // Dates are stored as Firestore Timestamps by the Admin SDK.
-      await this.db.collection(LEADS_COLLECTION).doc(docId).create(doc);
+      const batch = this.db.batch();
+      batch.create(this.db.collection(LEADS_COLLECTION).doc(docId), doc);
+      batch.create(this.db.collection(SEEN_COLLECTION).doc(docId), { at: new Date() });
+      await batch.commit();
       return "created";
     } catch (err) {
       if ((err as { code?: number }).code === ALREADY_EXISTS) return "duplicate";

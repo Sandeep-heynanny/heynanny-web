@@ -216,6 +216,13 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // Nanny applicants (2026-12-03): nannies who want to join, referred by
+    // sales or added by supply. Written only by the ops server (/api/applicants*).
+    match /nannyApplicants/{id} {
+      allow read: if isNannyTeam();
+      allow write: if false;
+    }
+
     match /supplyRequests/{id} {
       allow read: if isNannyTeam();
       // Managers and admins reassign it. Linking nannies and marking it done go

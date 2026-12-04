@@ -16,6 +16,7 @@ import { defineSecret, defineString } from "firebase-functions/params";
 import { onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
+import { assignLead } from "./assign/round-robin.js";
 import { MetaGraph } from "./meta/graph.js";
 import { ingestLeadById, sweepRecentLeads, type IngestDeps } from "./meta/ingest.js";
 import { FirestoreMetaLeadStore } from "./meta/store.js";
@@ -26,6 +27,13 @@ if (!getApps().length) initializeApp();
 const REGION = "asia-south1";
 /** Meta keeps lead ads data for 90 days. */
 const BACKFILL_DAYS = 90;
+/**
+ * Round-robin only leads filled in the last 48 hours (Sandeep, 2026-12-01:
+ * Meta leads go to sales like website enquiries). Older ones from the first
+ * 90-day backfill are marked Not interested with ops.importedOld (left out of
+ * sales numbers), so sales aren't flooded with stale leads.
+ */
+const ASSIGN_WITHIN_MS = 48 * 3600 * 1000;
 
 const META_APP_SECRET = defineSecret("META_APP_SECRET");
 const META_PAGE_ACCESS_TOKEN = defineSecret("META_PAGE_ACCESS_TOKEN");
@@ -43,6 +51,25 @@ function ingestDeps(): IngestDeps {
     now: () => new Date(),
     logger,
     formNames: new Map(),
+    onCreated: async (docId, createdAt) => {
+      if (Date.now() - createdAt.getTime() > ASSIGN_WITHIN_MS) {
+        // Old lead from an import (Sandeep, 2026-12-01): handled before the
+        // dashboard had it, so it skips New and the sales numbers.
+        await getFirestore()
+          .collection("leads")
+          .doc(docId)
+          .update({
+            status: "not_interested",
+            "ops.importedOld": true,
+            "ops.closeReason": { category: "lost", reason: "Old lead, imported from Meta" },
+            "ops.closedAt": createdAt,
+            "ops.updatedBy": "import",
+          });
+        return;
+      }
+      const r = await assignLead(getFirestore(), docId);
+      logger.info("meta: lead assigned", { docId, ...r });
+    },
   };
   return deps;
 }
@@ -92,7 +119,9 @@ export const sweepMetaLeads = onSchedule(
     const hours = backfilled ? 48 : BACKFILL_DAYS * 24;
     const counts = await sweepRecentLeads(META_PAGE_ID.value(), hours, ingestDeps());
     if (!backfilled) {
-      if (!counts.failed) await state.set({ backfilledAt: new Date(), backfill: counts }, { merge: true });
+      // Done once, even if some forms failed (2026-12-01): repeating the 90-day
+      // scan every 15 minutes kept re-reading old leads.
+      await state.set({ backfilledAt: new Date(), backfill: counts }, { merge: true });
       logger.info("meta: backfill", { days: BACKFILL_DAYS, ...counts });
     } else if (counts.created || counts.failed) logger.info("meta: sweep", counts);
   },

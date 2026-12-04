@@ -1,7 +1,7 @@
 /**
  * Round-robin assignment of new enquiries to the sales team (Sandeep, 2026-11-22).
  *
- * KEEP IN SYNC: the same file lives in the website (hey-nanny
+ * KEEP IN SYNC: the same file lives in the website (hey-nanny functions-leads/src/assign too,
  * src/lib/server/round-robin.ts) and the ops dashboard (heynanny-ops
  * src/lib/server/round-robin.ts). Firestore triggers can't be used (the
  * database is in nam5), so the website assigns right after saving an enquiry.

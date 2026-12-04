@@ -37,11 +37,21 @@ export async function takeSend(phone10: string): Promise<number | null> {
 /** True if the number is locked after too many wrong codes. */
 export async function isLocked(phone10: string) {
   const g = (await ref(phone10).get()).data() as Guard | undefined;
-  return Boolean(g && Date.now() - g.windowStart.toMillis() <= WINDOW_MS && g.fails >= MAX_FAILS);
+  return Boolean(g?.windowStart && Date.now() - g.windowStart.toMillis() <= WINDOW_MS && g.fails >= MAX_FAILS);
 }
 
+/** Counts a wrong code. Starts a new window if there is none (test logins never call takeSend). */
 export async function recordFail(phone10: string) {
-  await ref(phone10).set({ fails: FieldValue.increment(1) }, { merge: true });
+  await adminDb().runTransaction(async (tx) => {
+    const snap = await tx.get(ref(phone10));
+    const g = snap.data() as Guard | undefined;
+    const now = Date.now();
+    if (!g?.windowStart || now - g.windowStart.toMillis() > WINDOW_MS) {
+      tx.set(ref(phone10), { windowStart: Timestamp.fromMillis(now), sends: 0, fails: 1 });
+    } else {
+      tx.update(ref(phone10), { fails: FieldValue.increment(1) });
+    }
+  });
 }
 
 export async function clearGuard(phone10: string) {

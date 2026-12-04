@@ -10,6 +10,12 @@ export type IngestDeps = {
   logger: Logger;
   /** Form ID → name, shared across calls in one instance. */
   formNames?: Map<string, string | null>;
+  /**
+   * Called once for each lead this code created (not for duplicates), with
+   * its doc id and when the person filled the form. Used for round-robin
+   * assignment. Its failure is logged, never thrown: the lead is already saved.
+   */
+  onCreated?: (docId: string, createdAt: Date) => Promise<void>;
 };
 
 async function formName(formId: string | undefined, deps: IngestDeps): Promise<string | null> {
@@ -32,7 +38,13 @@ export async function saveGraphLead(lead: GraphLead, pageId: string | null, deps
   if (await deps.store.exists(docId)) return "duplicate";
   const doc = mapMetaLead(lead, { pageId, formName: await formName(lead.form_id, deps), now: deps.now() });
   const outcome = await deps.store.create(docId, doc);
-  if (outcome === "created") deps.logger.info("meta: lead saved", { docId, formId: doc.meta.formId, source: doc.leadSource });
+  if (outcome === "created") {
+    deps.logger.info("meta: lead saved", { docId, formId: doc.meta.formId, source: doc.leadSource });
+    if (deps.onCreated)
+      await deps.onCreated(docId, doc.createdAt).catch((err) =>
+        deps.logger.error("meta: after-save step failed", { docId, error: errorMessage(err) }),
+      );
+  }
   return outcome;
 }
 

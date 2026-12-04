@@ -206,3 +206,18 @@ describe("sweep", () => {
     expect([...d.store.docs.keys()].sort()).toEqual(["meta_900", "meta_901"]);
   });
 });
+
+describe("after save (round-robin hook)", () => {
+  it("runs once per new lead, never for duplicates, and a failure doesn't lose the lead", async () => {
+    const seen: string[] = [];
+    const d = { ...deps(fakeGraph([lead("900"), lead("901")]).graph), onCreated: async (id: string) => void seen.push(id) };
+    await ingestLeadById("900", PAGE, d);
+    await ingestLeadById("900", PAGE, d);
+    await sweepRecentLeads(PAGE, 48, d);
+    expect(seen).toEqual(["meta_900", "meta_901"]);
+
+    const failing = { ...deps(fakeGraph([lead("902")]).graph), onCreated: async () => Promise.reject(new Error("assign down")) };
+    expect(await ingestLeadById("902", PAGE, failing)).toBe("created");
+    expect(failing.store.docs.has("meta_902")).toBe(true);
+  });
+});

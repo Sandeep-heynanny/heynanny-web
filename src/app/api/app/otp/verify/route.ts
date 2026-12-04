@@ -21,11 +21,14 @@ export async function POST(request: Request) {
     const phone10 = String(phone ?? "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
     const code = String(otp ?? "").replace(/\D/g, "");
     const anyNumber = testOtp();
-    if (!/^[6-9]\d{9}$/.test(phone10) || (code.length !== OTP_LENGTH && code !== anyNumber)) {
-      return NextResponse.json({ error: "Enter the 6-digit code" }, { status: 400 });
+    // A fixed test login (APP_TEST_LOGINS) can have a 4-6 digit code, e.g. 1993.
+    const test = /^[6-9]\d{9}$/.test(phone10) ? (testLogin(phone10) ?? anyNumber) : null;
+    // Expected length: the test login's code (e.g. 4 digits) or the SMS code (6).
+    const digits = test ? test.length : OTP_LENGTH;
+    if (!/^[6-9]\d{9}$/.test(phone10) || code.length !== digits) {
+      return NextResponse.json({ error: `Enter the ${digits}-digit code` }, { status: 400 });
     }
 
-    const test = testLogin(phone10) ?? anyNumber;
     if (!test) {
       if (await isLocked(phone10)) {
         return NextResponse.json({ error: "Too many wrong codes. Request a new code later." }, { status: 429 });
@@ -35,8 +38,16 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "That code is incorrect or has expired" }, { status: 401 });
       }
       await clearGuard(phone10);
-    } else if (code !== test) {
-      return NextResponse.json({ error: "That code is incorrect or has expired" }, { status: 401 });
+    } else {
+      // Test codes are short (4 digits), so wrong guesses lock the number too.
+      if (await isLocked(phone10)) {
+        return NextResponse.json({ error: "Too many wrong codes. Request a new code later." }, { status: 429 });
+      }
+      if (code !== test) {
+        await recordFail(phone10);
+        return NextResponse.json({ error: "That code is incorrect or has expired" }, { status: 401 });
+      }
+      await clearGuard(phone10);
     }
 
     const e164 = `+91${phone10}`;

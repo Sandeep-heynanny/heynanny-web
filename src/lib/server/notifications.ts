@@ -21,7 +21,8 @@ export type NotificationKind =
   | "joinCall"
   | "attendance"
   | "payment"
-  | "accountDeleted";
+  | "accountDeleted"
+  | "applicant";
 
 const KEEP_DAYS = 90;
 
