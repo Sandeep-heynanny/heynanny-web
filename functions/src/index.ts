@@ -34,6 +34,7 @@ import { runBackup } from "./backup/run-backup.js";
 import { BACKUP_TABLES } from "./backup/tables.js";
 import { FirestoreRefundStore } from "./refunds/store.js";
 import { sendAgreementReminders, sendRequirementReminders } from "./agreement/reminders.js";
+import { sendFlexiEndReminders } from "./servicing/flexi-end.js";
 import { linkNewPayments } from "./servicing/link-payments.js";
 import { FirestoreServicingStore } from "./servicing/store.js";
 import { GoogleSheetsPaymentSheet } from "./sheets/sheets-service.js";
@@ -200,5 +201,6 @@ export const agreementReminders = onSchedule(
   async () => {
     await sendAgreementReminders(getFirestore(), new Date(), logger);
     await sendRequirementReminders(getFirestore(), new Date(), logger);
+    await sendFlexiEndReminders(getFirestore(), new Date(), logger);
   },
 );

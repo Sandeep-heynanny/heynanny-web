@@ -7,7 +7,7 @@
 
 export const SERVICING_COLLECTION = "servicing";
 
-export type ServicingStage = "new" | "profiles_shared" | "interviews" | "approved" | "placed" | "on_hold" | "cancelled";
+export type ServicingStage = "new" | "profiles_shared" | "interviews" | "approved" | "placed" | "completed" | "on_hold" | "cancelled";
 
 export type CasePayment = { cfPaymentId: string; orderId: string; amount: number; paidAt: string | null };
 
@@ -45,7 +45,7 @@ export function normalizeIndianPhone(raw: string | null | undefined): string | n
 
 /** Cases that a new payment from the same phone should be added to (anything not cancelled). */
 export function pickOpenCase<T extends { stage: ServicingStage; createdAt: Date }>(cases: (T & { id: string })[]): (T & { id: string }) | null {
-  const open = cases.filter((c) => c.stage !== "cancelled").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const open = cases.filter((c) => c.stage !== "cancelled" && c.stage !== "completed").sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   return open[0] ?? null;
 }
 

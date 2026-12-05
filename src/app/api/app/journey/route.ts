@@ -84,7 +84,8 @@ export async function GET(request: Request) {
     ]);
 
     const cases = casesSnap.docs.sort((a, b) => ms(b.get("createdAt")) - ms(a.get("createdAt")));
-    const open = cases.find((c) => c.get("stage") !== "cancelled");
+    // A finished Flexi-Care service ("completed") isn't open any more.
+    const open = cases.find((c) => c.get("stage") !== "cancelled" && c.get("stage") !== "completed");
     const lastCancelled = cases.find((c) => c.get("stage") === "cancelled");
     const leads = leadsSnap.docs.sort((a, b) => ms(b.get("createdAt")) - ms(a.get("createdAt")));
     const lead = leads[0];
@@ -326,12 +327,23 @@ export async function GET(request: Request) {
       };
     } else if (lead) {
       const s = lead.get("status");
-      stage = s === "converted" ? "paid" : s === "new" || s === "contacted" ? "enquiry" : "none";
+      stage = s === "converted" ? "paid" : s === "new" || s === "contacted" || s === "future" ? "enquiry" : "none";
     }
 
     const name = str(caseDoc?.get("intake.customerName")) ?? str(caseDoc?.get("customer.name")) ?? str(lead?.get("name"));
+
+    // Relationship manager: the servicing person on the open case, with the work
+    // phone saved for them in ops (Team → Phone numbers). Name and number only.
+    let rm: { name: string; phone: string } | null = null;
+    const rmEmail = caseDoc === open ? str(open?.get("assignedTo"))?.toLowerCase() : null;
+    if (rmEmail) {
+      const staff = await db.collection("staff").where("email", "==", rmEmail).limit(1).get();
+      const p = str(staff.docs[0]?.get("phone"));
+      if (p && /^[6-9]\d{9}$/.test(p)) rm = { name: str(staff.docs[0]!.get("name")) ?? "Your relationship manager", phone: p };
+    }
+
     return NextResponse.json(
-      { stage, name, enquiry: leadView, case: caseView },
+      { stage, name, enquiry: leadView, case: caseView, rm },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {

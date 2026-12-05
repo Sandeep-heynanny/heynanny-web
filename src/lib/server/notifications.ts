@@ -22,7 +22,8 @@ export type NotificationKind =
   | "attendance"
   | "payment"
   | "accountDeleted"
-  | "applicant";
+  | "applicant"
+  | "flexiEnd";
 
 const KEEP_DAYS = 90;
 

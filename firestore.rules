@@ -300,7 +300,7 @@ service cloud.firestore {
       allow create, update: if isServicing()
         && request.resource.data.customer.phone is string
         && request.resource.data.customer.phone.matches("^[+]91[6-9][0-9]{9}$")
-        && request.resource.data.stage in ["new", "profiles_shared", "interviews", "approved", "placed", "on_hold", "cancelled"];
+        && request.resource.data.stage in ["new", "profiles_shared", "interviews", "approved", "placed", "completed", "on_hold", "cancelled"];
       allow delete: if isAdmin();
 
       match /internal/{docId} {
